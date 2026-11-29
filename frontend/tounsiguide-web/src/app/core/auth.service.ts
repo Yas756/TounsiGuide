@@ -108,6 +108,21 @@ export class AuthService {
     return this.http.get<AuthUser>(`${this.usersUrl}/me`).pipe(tap(user => this.userSignal.set(user)));
   }
 
+  /** Replaces the user kept in memory (for example after a profile change answered with the new UserResponse). */
+  setUser(user: AuthUser): void {
+    if (this.userSignal()) this.userSignal.set(user);
+  }
+
+  /** Sets the profile picture (id of a media uploaded with purpose AVATAR); the session user is updated. */
+  setAvatar(mediaId: string): Observable<AuthUser> {
+    return this.http.put<AuthUser>(`${this.usersUrl}/me/avatar`, { mediaId }).pipe(tap(user => this.setUser(user)));
+  }
+
+  /** Removes the profile picture (the initials are shown again). */
+  removeAvatar(): Observable<AuthUser> {
+    return this.http.delete<AuthUser>(`${this.usersUrl}/me/avatar`).pipe(tap(user => this.setUser(user)));
+  }
+
   /** Revokes the refresh token on the server, then clears the local session. */
   logout(redirectTo: string | null = '/'): void {
     const refreshToken = readStorage(REFRESH_KEY);

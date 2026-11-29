@@ -187,4 +187,111 @@ class TopicModuleServiceTest {
         assertThatThrownBy(() -> service.archive(1L, null, ADMIN)).isInstanceOf(ConflictException.class);
         assertThat(service.approve(1L, ADMIN).status()).isEqualTo(ModuleStatus.APPROVED);
     }
+
+    // ------------------------------------------------------------------ full admin lifecycle
+
+    @Test
+    void lifecycleActionsAreAdminOnly() {
+        ProposeModuleRequest body = new ProposeModuleRequest("Cafés", "Où boire un café", null);
+        assertThatThrownBy(() -> service.create(body, MEMBER)).isInstanceOf(ForbiddenException.class);
+        assertThatThrownBy(() -> service.update(1L, body, MEMBER)).isInstanceOf(ForbiddenException.class);
+        assertThatThrownBy(() -> service.restore(1L, MEMBER)).isInstanceOf(ForbiddenException.class);
+        assertThatThrownBy(() -> service.delete(1L, MEMBER)).isInstanceOf(ForbiddenException.class);
+        verifyNoInteractions(modules, posts);
+    }
+
+    @Test
+    void anAdminCreatesAModuleThatIsApprovedAtOnce() {
+        ModuleResponse response = service.create(new ProposeModuleRequest(" Plages  du Nord ", " Sable fin ", " 🏖 "), ADMIN);
+
+        assertThat(response.status()).isEqualTo(ModuleStatus.APPROVED);
+        assertThat(response.slug()).isEqualTo("plages-du-nord");
+        assertThat(response.name()).isEqualTo("Plages du Nord");
+        assertThat(response.description()).isEqualTo("Sable fin");
+        assertThat(response.icon()).isEqualTo("🏖");
+        assertThat(response.decidedByName()).isEqualTo("Admin");
+    }
+
+    @Test
+    void creatingADuplicateIs409() {
+        when(modules.existsByNameIgnoreCaseAndStatusNot("Cafés", ModuleStatus.REJECTED)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.create(new ProposeModuleRequest("Cafés", "x", null), ADMIN))
+                .isInstanceOf(ConflictException.class);
+        verify(modules, never()).save(any());
+    }
+
+    @Test
+    void editingChangesNameSlugDescriptionAndIconButNotTheStatus() {
+        TopicModule approved = module(1, "Cafés", ModuleStatus.APPROVED);
+        when(modules.findById(1L)).thenReturn(Optional.of(approved));
+
+        ModuleResponse response = service.update(1L, new ProposeModuleRequest("Cafés & Thé", "Nouvelle description", "🍵"), ADMIN);
+
+        assertThat(response.status()).isEqualTo(ModuleStatus.APPROVED);
+        assertThat(response.name()).isEqualTo("Cafés & Thé");
+        assertThat(response.slug()).isEqualTo("cafes-the");
+        assertThat(response.description()).isEqualTo("Nouvelle description");
+        assertThat(response.icon()).isEqualTo("🍵");
+        verify(modules).existsBySlugAndStatusNotAndIdNot("cafes-the", ModuleStatus.REJECTED, 1L);
+    }
+
+    @Test
+    void editingIsRefusedForARejectedModuleOrWhenAnotherModuleHasTheName() {
+        when(modules.findById(1L)).thenReturn(Optional.of(module(1, "Cafés", ModuleStatus.REJECTED)));
+        assertThatThrownBy(() -> service.update(1L, new ProposeModuleRequest("Thé", "x", null), ADMIN))
+                .isInstanceOf(ConflictException.class);
+
+        when(modules.findById(2L)).thenReturn(Optional.of(module(2, "Plages", ModuleStatus.ARCHIVED)));
+        when(modules.existsByNameIgnoreCaseAndStatusNotAndIdNot("Cafés", ModuleStatus.REJECTED, 2L)).thenReturn(true);
+        assertThatThrownBy(() -> service.update(2L, new ProposeModuleRequest("Cafés", "x", null), ADMIN))
+                .isInstanceOf(ConflictException.class);
+        verify(modules, never()).save(any());
+    }
+
+    @Test
+    void restoringOnlyAppliesToArchivedModules() {
+        when(modules.findById(1L)).thenReturn(Optional.of(module(1, "Cafés", ModuleStatus.ARCHIVED)));
+        assertThat(service.restore(1L, ADMIN).status()).isEqualTo(ModuleStatus.APPROVED);
+
+        when(modules.findById(2L)).thenReturn(Optional.of(module(2, "Thé", ModuleStatus.PROPOSED)));
+        assertThatThrownBy(() -> service.restore(2L, ADMIN)).isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void deletingAnArchivedModuleDetachesItsPostsAndNeverDeletesThem() {
+        TopicModule archived = module(1, "Cafés", ModuleStatus.ARCHIVED);
+        when(modules.findById(1L)).thenReturn(Optional.of(archived));
+
+        service.delete(1L, ADMIN);
+
+        verify(posts).clearModule(1L);
+        verify(posts, never()).delete(any());
+        verify(posts, never()).deleteAll();
+        verify(modules).delete(archived);
+    }
+
+    @Test
+    void rejectedAndProposedModulesCanBeDeletedButAnApprovedOneIs409() {
+        TopicModule rejected = module(1, "Cafés", ModuleStatus.REJECTED);
+        TopicModule proposed = module(2, "Thé", ModuleStatus.PROPOSED);
+        when(modules.findById(1L)).thenReturn(Optional.of(rejected));
+        when(modules.findById(2L)).thenReturn(Optional.of(proposed));
+        when(modules.findById(3L)).thenReturn(Optional.of(module(3, "Plages", ModuleStatus.APPROVED)));
+
+        service.delete(1L, ADMIN);
+        service.delete(2L, ADMIN);
+        assertThatThrownBy(() -> service.delete(3L, ADMIN)).isInstanceOf(ConflictException.class);
+
+        verify(modules).delete(rejected);
+        verify(modules).delete(proposed);
+        verify(posts, never()).clearModule(3L);
+    }
+
+    @Test
+    void deletingAnUnknownModuleIs404() {
+        when(modules.findById(9L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.delete(9L, ADMIN)).isInstanceOf(EntityNotFoundException.class);
+    }
 }

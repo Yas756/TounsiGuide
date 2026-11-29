@@ -1,5 +1,6 @@
 com\tounsiguide\locationservice\location\LocationMapper.class
 com\tounsiguide\locationservice\association\Association.class
+com\tounsiguide\locationservice\community\CommunityClient$PrecisionRequest.class
 com\tounsiguide\locationservice\common\security\InternalTokenFilter.class
 com\tounsiguide\locationservice\location\LocationAlias.class
 com\tounsiguide\locationservice\association\AnalysisContextBuilder.class
@@ -65,6 +66,7 @@ com\tounsiguide\locationservice\matching\analysis\MentionFinder.class
 com\tounsiguide\locationservice\association\AssociationAnalysisJob.class
 com\tounsiguide\locationservice\common\security\CurrentUser.class
 com\tounsiguide\locationservice\location\LocationRepository.class
+com\tounsiguide\locationservice\location\LocationTrust.class
 com\tounsiguide\locationservice\association\Origin.class
 com\tounsiguide\locationservice\common\error\GlobalExceptionHandler.class
 com\tounsiguide\locationservice\association\dto\AssociationResponse$LocationRef.class
@@ -89,6 +91,7 @@ com\tounsiguide\locationservice\association\AssociationScorer.class
 com\tounsiguide\locationservice\geocoding\PhotonGeocodingProvider$Geometry.class
 com\tounsiguide\locationservice\matching\RuleBasedMatchingProvider.class
 com\tounsiguide\locationservice\matching\analysis\GuardedAssociationAnalyzer$AnalysisFailedException.class
+com\tounsiguide\locationservice\association\AssociationLocationTrust.class
 com\tounsiguide\locationservice\location\dto\LocationResponse.class
 com\tounsiguide\locationservice\common\security\CurrentUserArgumentResolver.class
 com\tounsiguide\locationservice\LocationServiceApplication.class

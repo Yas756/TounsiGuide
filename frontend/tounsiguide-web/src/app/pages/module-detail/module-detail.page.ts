@@ -74,7 +74,7 @@ import { appendNew, FEED_PRELOAD_MARGIN } from '../feed/feed.page';
           @for (p of posts(); track p.id) {
             <article class="card post post-card">
               <header class="post-head">
-                <app-avatar [name]="p.authorName" />
+                <app-avatar [name]="p.authorName" [userId]="p.authorId" />
                 <div class="post-author">
                   <strong>{{ p.authorName }}</strong>
                   <span class="muted small" [title]="fullDate(p.createdAt)">

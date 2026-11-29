@@ -68,7 +68,7 @@ export class StarsComponent {
         } @else if (!auth.isLoggedIn()) {
           <p class="small muted"><a class="link" routerLink="/login">Connectez-vous</a> pour noter cette page.</p>
         } @else {
-          <p class="small muted">Les membres d’une page ne peuvent pas la noter.</p>
+          <p class="small muted">Les représentants d’une page ne peuvent pas la noter.</p>
         }
         @if (error(); as e) { <div class="banner banner-error" role="alert">{{ e }}</div> }
       } @else if (error()) {

@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -38,14 +39,21 @@ public class AssociationController {
 
     // ----- public and member
 
+    /** Public; the trust metrics (score, weights, analysis) are only sent to an administrator (Note 2). */
     @GetMapping("/api/v1/posts/{postId}/associations")
-    public List<AssociationResponse> listForPost(@PathVariable Long postId) {
-        return service.listForPost(postId);
+    public List<AssociationResponse> listForPost(
+            @PathVariable Long postId,
+            @RequestHeader(name = CurrentUser.ROLES_HEADER, required = false) String roles
+    ) {
+        return service.listForPost(postId, CurrentUser.isAdminRoles(roles));
     }
 
     @GetMapping("/api/v1/associations/summary")
-    public Map<String, PostAssociationSummary> summary(@RequestParam List<Long> postIds) {
-        return service.summary(postIds);
+    public Map<String, PostAssociationSummary> summary(
+            @RequestParam List<Long> postIds,
+            @RequestHeader(name = CurrentUser.ROLES_HEADER, required = false) String roles
+    ) {
+        return service.summary(postIds, CurrentUser.isAdminRoles(roles));
     }
 
     /** 201 for a new association, 200 when evidence was added to an existing one. */

@@ -24,7 +24,9 @@ public class CommentMapper {
                 comment.getCreatedAt(),
                 comment.getUpdatedAt(),
                 media == null ? List.of() : media,
-                comment.getPublicationStatus()
+                comment.getPublicationStatus(),
+                comment.getParentId(),
+                comment.getKind()
         );
     }
 }

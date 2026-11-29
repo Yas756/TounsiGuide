@@ -8,7 +8,9 @@ import com.tounsiguide.businessservice.common.PageResponse;
 import com.tounsiguide.businessservice.common.Paging;
 import com.tounsiguide.businessservice.common.error.DependencyUnavailableException;
 import com.tounsiguide.businessservice.common.security.CurrentUser;
+import com.tounsiguide.businessservice.common.security.ForbiddenException;
 import com.tounsiguide.businessservice.page.dto.BusinessPageResponse;
+import com.tounsiguide.businessservice.page.dto.UpdateBrandingRequest;
 import com.tounsiguide.businessservice.page.dto.UpdatePageRequest;
 import com.tounsiguide.businessservice.rating.RatingService;
 import jakarta.persistence.EntityNotFoundException;
@@ -19,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -91,12 +94,39 @@ public class BusinessPageService {
     @Transactional
     public BusinessPageResponse update(Long id, UpdatePageRequest body, CurrentUser user) {
         BusinessPage page = access.activePage(id);
-        access.requireMember(id, user, "Seuls les membres de cette page peuvent la modifier");
+        access.requireMember(id, user, "Seuls les représentants de la page peuvent la modifier");
         page.updateOfficialInfo(body.name().trim(), clean(body.description()), clean(body.openingHours()),
                 clean(body.phone()), clean(body.email()), clean(body.website()), clean(body.address()));
         BusinessPage saved = pages.saveAndFlush(page);
         audit.record(AuditAction.PAGE_UPDATED, id, null, null, user, null);
         return toResponse(saved, user);
+    }
+
+    /**
+     * Replaces the branding (logo, cover, background, colours, tagline; null or empty clears a field). Page members
+     * and administrators (403 otherwise). The official information is not touched. Audited as PAGE_BRANDING_UPDATED.
+     */
+    @Transactional
+    public BusinessPageResponse updateBranding(Long id, UpdateBrandingRequest body, CurrentUser user) {
+        BusinessPage page = access.activePage(id);
+        if (!user.isAdmin() && !access.isMember(id, user)) {
+            throw new ForbiddenException("Seuls les représentants de la page et les administrateurs peuvent la personnaliser");
+        }
+        page.updateBranding(lower(body.logoMediaId()), lower(body.coverMediaId()), lower(body.backgroundMediaId()),
+                upper(body.themeColor()), upper(body.backgroundColor()), clean(body.tagline()));
+        BusinessPage saved = pages.saveAndFlush(page);
+        audit.record(AuditAction.PAGE_BRANDING_UPDATED, id, null, null, user, null);
+        return toResponse(saved, user);
+    }
+
+    private static String lower(String value) {
+        String cleaned = clean(value);
+        return cleaned == null ? null : cleaned.toLowerCase(Locale.ROOT);
+    }
+
+    private static String upper(String value) {
+        String cleaned = clean(value);
+        return cleaned == null ? null : cleaned.toUpperCase(Locale.ROOT);
     }
 
     private BusinessPageResponse toResponse(BusinessPage page, CurrentUser user) {

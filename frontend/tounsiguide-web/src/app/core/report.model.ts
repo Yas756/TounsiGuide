@@ -95,7 +95,7 @@ export interface ModerationDecision {
 export function reportErrorMessage(error: UiError): string {
   if (error.status === 0) return error.message;
   if (error.status === 401) return 'Votre session a expiré. Reconnectez-vous pour continuer.';
-  if (error.status === 409) return error.message || 'Vous avez déjà signalé ce contenu ; un modérateur va l’examiner.';
+  if (error.status === 409) return error.message || 'Vous avez déjà signalé ce contenu ; un Admin va l’examiner.';
   if (error.status === 404 && error.code === 'HTTP_404') {
     return 'Les signalements ne sont pas joignables : la Gateway ne connaît pas encore ce service (redémarrez-la).';
   }

@@ -16,6 +16,7 @@ import com.tounsiguide.locationservice.matching.TextNormalizer;
 import jakarta.persistence.EntityNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +28,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class LocationService {
@@ -43,17 +45,31 @@ public class LocationService {
     private final LocationMapper mapper;
     private final MatchingProvider matcher;
     private final GeocodingProvider geocoder;
+    private final LocationTrust trust;
 
+    /** Without trust information: no Location is flagged as needing verification (tests). */
     public LocationService(
             LocationRepository repository,
             LocationMapper mapper,
             MatchingProvider matcher,
             GeocodingProvider geocoder
     ) {
+        this(repository, mapper, matcher, geocoder, LocationTrust.NONE);
+    }
+
+    @Autowired
+    public LocationService(
+            LocationRepository repository,
+            LocationMapper mapper,
+            MatchingProvider matcher,
+            GeocodingProvider geocoder,
+            LocationTrust trust
+    ) {
         this.repository = repository;
         this.mapper = mapper;
         this.matcher = matcher;
         this.geocoder = geocoder;
+        this.trust = trust == null ? LocationTrust.NONE : trust;
         log.info("Location service ready: matching={}, geocoding={}", matcher.name(), geocoder.name());
     }
 
@@ -62,11 +78,9 @@ public class LocationService {
     public List<LocationResponse> searchDirectory(String query, int limit) {
         int size = clamp(limit);
         if (query == null || TextNormalizer.normalize(query).isEmpty()) {
-            return repository.findAllByOrderByNameAsc(PageRequest.of(0, size)).stream()
-                    .map(mapper::toResponse)
-                    .toList();
+            return responses(repository.findAllByOrderByNameAsc(PageRequest.of(0, size)).stream().toList());
         }
-        return rank(query, size).stream().map(mapper::toResponse).toList();
+        return responses(rank(query, size));
     }
 
     /** Several Locations at once (the feed shows the place of every post). Unknown ids are skipped. */
@@ -76,15 +90,27 @@ public class LocationService {
         if (distinct.isEmpty()) {
             return List.of();
         }
-        return repository.findByIdIn(distinct).stream()
+        return responses(repository.findByIdIn(distinct).stream()
                 .sorted(Comparator.comparing(Location::getId))
-                .map(mapper::toResponse)
-                .toList();
+                .toList());
     }
 
     @Transactional(readOnly = true)
     public LocationResponse getById(Long id) {
-        return mapper.toResponse(findOrThrow(id));
+        return response(findOrThrow(id));
+    }
+
+    /** Responses with the "needs verification" flag (Note 3), computed in one query for the whole list. */
+    private List<LocationResponse> responses(List<Location> locations) {
+        if (locations.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> unresolved = trust.unresolvedLocationIds(locations.stream().map(Location::getId).toList());
+        return locations.stream().map(l -> mapper.toResponse(l, unresolved.contains(l.getId()))).toList();
+    }
+
+    private LocationResponse response(Location location) {
+        return responses(List.of(location)).getFirst();
     }
 
     /**
@@ -95,7 +121,7 @@ public class LocationService {
     public PlaceSearchResponse searchPlaces(String query, int limit, Double biasLatitude, Double biasLongitude) {
         int size = clamp(limit);
         List<Location> known = query == null ? List.of() : rank(query, size);
-        List<LocationResponse> directory = known.stream().map(mapper::toResponse).toList();
+        List<LocationResponse> directory = responses(known);
 
         String trimmed = query == null ? "" : query.trim();
         if (trimmed.length() < MIN_EXTERNAL_QUERY_LENGTH) {
@@ -147,7 +173,7 @@ public class LocationService {
         user.requireAdmin();
         Location location = findOrThrow(id);
         location.addAlias(alias);
-        return mapper.toResponse(repository.save(location));
+        return response(repository.save(location));
     }
 
     /**
@@ -161,14 +187,14 @@ public class LocationService {
         if (candidate.externalId() != null) {
             Optional<Location> byExternalId = repository.findFirstByExternalId(candidate.externalId());
             if (byExternalId.isPresent()) {
-                return new ResolveResult(mapper.toResponse(byExternalId.get()), false);
+                return new ResolveResult(response(byExternalId.get()), false);
             }
         }
         Optional<Location> sameName = repository.findByNormalizedName(TextNormalizer.normalize(request.name())).stream()
                 .filter(existing -> matcher.isSamePlace(candidate, existing))
                 .findFirst();
         if (sameName.isPresent()) {
-            return new ResolveResult(mapper.toResponse(sameName.get()), false);
+            return new ResolveResult(response(sameName.get()), false);
         }
         Location created = repository.save(new Location(request.name(), request.city(), request.address(),
                 request.latitude(), request.longitude(), request.category(), LocationSource.MAP,

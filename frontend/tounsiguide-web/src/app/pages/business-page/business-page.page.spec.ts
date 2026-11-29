@@ -2,10 +2,15 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
+import { By } from '@angular/platform-browser';
+import { PageWallComponent } from '../../shared/page-wall.component';
+import { PageInfoFormComponent } from '../../shared/page-info-form.component';
 import { of, throwError } from 'rxjs';
 import { appendWall, BusinessPagePage } from './business-page.page';
 import { BusinessApiService } from '../../core/business-api.service';
 import { AuthService } from '../../core/auth.service';
+import { LocationApiService } from '../../core/location-api.service';
+import { MediaApiService } from '../../core/media-api.service';
 import { BusinessPage, WallPost } from '../../core/business.model';
 
 describe('BusinessPagePage', () => {
@@ -24,7 +29,7 @@ describe('BusinessPagePage', () => {
   let api: jasmine.SpyObj<BusinessApiService>;
 
   function render(member: boolean, admin = false, posts = [wallPost(9), wallPost(5, true)]): ComponentFixture<BusinessPagePage> {
-    api = jasmine.createSpyObj<BusinessApiService>('BusinessApiService', ['get', 'wall', 'history', 'hide', 'unhide', 'update', 'rating']);
+    api = jasmine.createSpyObj<BusinessApiService>('BusinessApiService', ['get', 'wall', 'history', 'hide', 'unhide', 'update', 'rating', 'updateBranding']);
     api.rating.and.returnValue(of({ pageId: 30, average: null, count: 0, distribution: [0, 0, 0, 0, 0], myStars: null, canRate: false }));
     api.get.and.returnValue(of(businessPage(member)));
     api.wall.and.callFake((_id, _page, _size, includeHidden) => {
@@ -40,16 +45,21 @@ describe('BusinessPagePage', () => {
       providers: [
         provideRouter([]),
         { provide: BusinessApiService, useValue: api },
-        { provide: AuthService, useValue: { isAdmin: signal(admin), isLoggedIn: signal(true) } },
+        { provide: AuthService, useValue: { isAdmin: signal(admin), isLoggedIn: signal(true), user: signal(null) } },
+        { provide: LocationApiService, useValue: { byIds: () => of(new Map()) } },
+        { provide: MediaApiService, useValue: {} },
       ],
     });
     const fixture = TestBed.createComponent(BusinessPagePage);
     fixture.componentRef.setInput('id', '30');
     fixture.detectChanges();
     fixture.detectChanges();
+    fixture.detectChanges();
     return fixture;
   }
 
+  const wallOf = (f: ComponentFixture<BusinessPagePage>) =>
+    f.debugElement.query(By.directive(PageWallComponent)).componentInstance as PageWallComponent;
   const text = (f: ComponentFixture<unknown>) => (f.nativeElement as HTMLElement).textContent ?? '';
   const buttons = (f: ComponentFixture<unknown>, label: string) =>
     Array.from((f.nativeElement as HTMLElement).querySelectorAll('button')).filter(b => b.textContent?.includes(label));
@@ -81,7 +91,7 @@ describe('BusinessPagePage', () => {
     expect(text(fixture)).toContain('elle reste dans le fil général');
     expect(buttons(fixture, 'Masquer de ce mur').length).toBe(1);
 
-    fixture.componentInstance.toggleHidden();
+    wallOf(fixture).toggleHidden();
     fixture.detectChanges();
 
     expect(api.wall).toHaveBeenCalledWith(30, 0, 20, true);
@@ -95,7 +105,7 @@ describe('BusinessPagePage', () => {
   it('hides a post with the reason typed, then reloads the wall and the history', () => {
     const fixture = render(true);
     api.hide.and.returnValue(of({ pageId: 30, postId: 9, hidden: true, reason: 'Pub', actorId: 'u1', actorName: 'Sarra', changedAt: '' }));
-    const page = fixture.componentInstance;
+    const page = wallOf(fixture);
 
     page.startHide(wallPost(9));
     page.hideReason.set('Pub');
@@ -116,13 +126,49 @@ describe('BusinessPagePage', () => {
   it('explains a 403 when saving the official information', () => {
     const fixture = render(true);
     api.update.and.returnValue(throwError(() => new HttpErrorResponse({ status: 403, error: { status: 403, code: 'FORBIDDEN', message: 'x', path: '', timestamp: '' } })));
-    const page = fixture.componentInstance;
-
-    page.startEdit();
-    page.save();
+    fixture.componentInstance.startEdit();
+    fixture.detectChanges();
+    (fixture.debugElement.query(By.directive(PageInfoFormComponent)).componentInstance as PageInfoFormComponent).save();
     fixture.detectChanges();
 
-    expect(text(fixture)).toContain('Seuls les membres de cette page peuvent modifier ses informations.');
+    expect(text(fixture)).toContain('Seuls les représentants de la page peuvent modifier ses informations.');
+  });
+
+  it('shows the branding: tagline, theme colour and the dashboard shortcut for members', () => {
+    const branded = { ...businessPage(true), tagline: 'Le meilleur thé', themeColor: '#1A7F5A', logoUrl: null, coverUrl: null };
+    const fixture = render(true);
+    fixture.componentInstance.page.set(branded);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(text(fixture)).toContain('Le meilleur thé');
+    expect((el.querySelector('.branded-page') as HTMLElement).style.getPropertyValue('--page-accent')).toBe('#1A7F5A');
+    expect(Array.from(el.querySelectorAll('a')).some(a => a.textContent?.includes('Gérer cette page'))).toBeTrue();
+    expect(buttons(fixture, 'Personnaliser la page').length).toBe(1);
+  });
+
+  it('gives a visitor neither the dashboard shortcut nor the customize button', () => {
+    const fixture = render(false);
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(Array.from(el.querySelectorAll('a')).some(a => a.textContent?.includes('Gérer cette page'))).toBeFalse();
+    expect(buttons(fixture, 'Personnaliser la page').length).toBe(0);
+  });
+
+  it('opens the branding panel and saves it', () => {
+    const fixture = render(true);
+    api.updateBranding.and.returnValue(of({ ...businessPage(true), tagline: 'Nouveau slogan' }));
+
+    fixture.componentInstance.startCustomize();
+    fixture.detectChanges();
+    expect(text(fixture)).toContain('Personnaliser la page');
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLFormElement>('.branding-form')!
+      .dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+
+    expect(api.updateBranding).toHaveBeenCalled();
+    expect(text(fixture)).toContain('Nouveau slogan');
+    expect(text(fixture)).toContain('Image de marque enregistrée.');
   });
 
   it('appends wall pages without repeating a post', () => {

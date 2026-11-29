@@ -83,6 +83,15 @@ public class Comment {
     @Column(name = "restriction_reason", length = 1_000)
     private String restrictionReason;
 
+    /** The comment this one replies to (same post), or null for a top-level comment. */
+    @Column(name = "parent_id")
+    private Long parentId;
+
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(name = "kind", nullable = false, length = 30, columnDefinition = "varchar(30) default 'COMMENT'")
+    private CommentKind kind = CommentKind.COMMENT;
+
     protected Comment() {
         // Required by JPA.
     }
@@ -162,6 +171,22 @@ public class Comment {
         this.restrictedAt = null;
         this.restrictedBy = null;
         this.restrictionReason = null;
+    }
+
+    public Long getParentId() {
+        return parentId;
+    }
+
+    public void setParentId(Long parentId) {
+        this.parentId = parentId;
+    }
+
+    public CommentKind getKind() {
+        return kind;
+    }
+
+    public void setKind(CommentKind kind) {
+        this.kind = kind == null ? CommentKind.COMMENT : kind;
     }
 
     public Instant getRestrictedAt() {

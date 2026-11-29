@@ -1,3 +1,4 @@
+import { AvatarComponent } from '../../shared/avatar.component';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -21,7 +22,7 @@ import { fullDate, relativeTime } from '../../shared/format';
 @Component({
   selector: 'app-admin-business',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, AvatarComponent],
   template: `
     <h2 class="sr-only">Demandes de pages professionnelles</h2>
     <div class="feed-context-actions business-filter" role="group" aria-label="Filtrer les demandes">
@@ -47,7 +48,7 @@ import { fullDate, relativeTime } from '../../shared/format';
               <div>
                 <strong>{{ r.proposedName || placeLabel(r) }}</strong>
                 <div class="muted small">
-                  Lieu : {{ placeLabel(r) }} · demandé par {{ r.requesterName || 'Membre' }} · {{ ago(r.createdAt) }}
+                  Lieu : {{ placeLabel(r) }} · demandé par <app-avatar [name]="r.requesterName || 'Membre'" [userId]="r.requesterId" size="sm" /> {{ r.requesterName || 'Membre' }} · {{ ago(r.createdAt) }}
                 </div>
               </div>
               <span class="status" [class.status-confirmed]="r.status === 'APPROVED'"
@@ -159,7 +160,7 @@ export class AdminBusinessPage implements OnInit {
       next: updated => {
         this.busyId.set(null);
         this.notice.set(
-          `Demande approuvée : la page « ${updated.proposedName || requestPlaceLabel(updated)} » est créée et ${updated.requesterName || 'le demandeur'} en est propriétaire.`,
+          `Demande approuvée : la page « ${updated.proposedName || requestPlaceLabel(updated)} » est créée et ${updated.requesterName || 'le demandeur'} en devient le représentant.`,
         );
         this.replace(updated);
       },

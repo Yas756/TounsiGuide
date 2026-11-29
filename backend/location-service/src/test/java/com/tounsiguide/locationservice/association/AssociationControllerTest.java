@@ -53,12 +53,13 @@ class AssociationControllerTest {
 
     private static AssociationResponse response(Status status) {
         return new AssociationResponse(7L, 1L, new AssociationResponse.LocationRef(14L, "Café Roma", "Tunis"),
-                Origin.MEMBER, status, 60, false, null, List.of(), "member-1", Instant.now(), null, null, null, false, null, null);
+                Origin.MEMBER, status, 60, false, null, List.of(), "member-1", Instant.now(), null, null, null, false, null, null,
+                false);
     }
 
     @Test
     void listForPostIsPublic() throws Exception {
-        when(service.listForPost(1L)).thenReturn(List.of(response(Status.PROPOSED)));
+        when(service.listForPost(1L, false)).thenReturn(List.of(response(Status.PROPOSED)));
 
         mockMvc.perform(get("/api/v1/posts/1/associations"))
                 .andExpect(status().isOk())
@@ -146,13 +147,15 @@ class AssociationControllerTest {
     @Test
     void summaryIsKeyedByPostId() throws Exception {
         Map<String, PostAssociationSummary> summary = new LinkedHashMap<>();
-        summary.put("1", new PostAssociationSummary(new PostAssociationSummary.Confirmed(7L, 14L, 100), 0));
+        summary.put("1", new PostAssociationSummary(new PostAssociationSummary.Confirmed(7L, 14L, null, true), 0));
         summary.put("2", new PostAssociationSummary(null, 2));
-        when(service.summary(List.of(1L, 2L))).thenReturn(summary);
+        when(service.summary(List.of(1L, 2L), false)).thenReturn(summary);
 
         mockMvc.perform(get("/api/v1/associations/summary").param("postIds", "1,2"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$['1'].confirmed.locationId").value(14))
+                .andExpect(jsonPath("$['1'].confirmed.score").doesNotExist())
+                .andExpect(jsonPath("$['1'].confirmed.needsVerification").value(true))
                 .andExpect(jsonPath("$['2'].confirmed").isEmpty())
                 .andExpect(jsonPath("$['2'].openProposals").value(2));
     }

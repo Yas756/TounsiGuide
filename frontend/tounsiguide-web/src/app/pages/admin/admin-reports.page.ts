@@ -1,3 +1,4 @@
+import { AvatarComponent } from '../../shared/avatar.component';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -31,7 +32,7 @@ export function targetKey(item: { targetType: ReportTargetType; targetId: number
 @Component({
   selector: 'app-admin-reports',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, AvatarComponent],
   template: `
     <h2 class="sr-only">Signalements</h2>
     <div class="feed-context-actions business-filter" role="group" aria-label="Vue">
@@ -56,6 +57,7 @@ export function targetKey(item: { targetType: ReportTargetType; targetId: number
             <div class="business-request-head">
               <div>
                 <span class="pill">{{ targetLabel[item.targetType] }}</span>
+                <app-avatar [name]="item.authorName || '?'" [userId]="item.authorId" size="sm" />
                 <strong>{{ item.authorName || 'Auteur inconnu' }}</strong>
                 <div class="muted small">dernier signalement {{ ago(item.lastReportedAt) }}</div>
               </div>
@@ -129,6 +131,7 @@ export function targetKey(item: { targetType: ReportTargetType; targetId: number
             <div class="business-request-head">
               <div>
                 <span class="pill">{{ targetLabel[item.targetType] }}</span>
+                <app-avatar [name]="item.authorName || '?'" size="sm" />
                 <strong>{{ item.authorName || 'Auteur inconnu' }}</strong>
                 <div class="muted small">restreint le {{ date(item.restrictedAt) }}</div>
               </div>

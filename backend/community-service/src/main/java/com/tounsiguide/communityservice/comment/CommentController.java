@@ -65,7 +65,8 @@ public class CommentController {
             @Valid @RequestBody CreateCommentRequest request,
             CurrentUser user
     ) {
-        Comment comment = commentService.createComment(postId, request.content(), request.mediaIds(), user);
+        Comment comment = commentService.createComment(
+                postId, request.content(), request.mediaIds(), request.parentId(), user);
         return ResponseEntity.status(HttpStatus.CREATED).body(withMedia(comment));
     }
 

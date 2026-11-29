@@ -29,6 +29,7 @@
               Publication n° {{ a.postId }} · {{ originLabelOf(a) }} · {{ ago(a.createdAt) }}
             </span>
             @if (a.postDeleted) { <span class="pill pill-deleted">{{ postDeletedLabel }}</span> }
+            @if (a.needsVerification) { <app-unresolved-badge /> }
           </span>
           <span class="status status-{{ a.status | lowercase }}">{{ statusLabel[a.status] }}</span>
         </button>

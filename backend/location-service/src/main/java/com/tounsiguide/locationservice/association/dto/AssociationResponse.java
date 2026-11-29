@@ -14,6 +14,11 @@ import java.util.Map;
  * An association as returned by the API (association-api.md, section 6).
  * {@code history} is only filled by {@code GET /api/v1/associations/{id}}.
  * {@code postDeleted} is true once the post was deleted in the Community Service (the association is kept as it was).
+ *
+ * <p>Trust metrics ({@code score}, the {@code analysis} scores and each evidence {@code weight}) are only sent to an
+ * administrator; public and member answers leave them out (null, not serialized). {@code needsVerification} is the
+ * public signal instead: true when the score is below {@code tounsiguide.association.unresolved-threshold} (50) and
+ * no administrator settled the place.</p>
  */
 public record AssociationResponse(
         Long id,
@@ -21,7 +26,8 @@ public record AssociationResponse(
         LocationRef location,
         Origin origin,
         Status status,
-        int score,
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        Integer score,
         boolean forced,
         Map<String, Object> analysis,
         List<EvidenceResponse> evidence,
@@ -33,7 +39,8 @@ public record AssociationResponse(
         boolean postDeleted,
         Instant postDeletedAt,
         @JsonInclude(JsonInclude.Include.NON_NULL)
-        List<DecisionResponse> history
+        List<DecisionResponse> history,
+        boolean needsVerification
 ) {
 
     public record LocationRef(Long id, String name, String city) {
@@ -43,7 +50,8 @@ public record AssociationResponse(
             Long id,
             EvidenceType type,
             Direction direction,
-            int weight,
+            @JsonInclude(JsonInclude.Include.NON_NULL)
+            Integer weight,
             String actorId,
             String actorName,
             Long commentId,

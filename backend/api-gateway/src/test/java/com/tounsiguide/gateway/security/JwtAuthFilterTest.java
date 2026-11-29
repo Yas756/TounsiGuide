@@ -123,6 +123,21 @@ class JwtAuthFilterTest {
     }
 
     @Test
+    void publicProfilesAreReadableWithoutATokenButNotWritable() throws Exception {
+        MockFilterChain chain = new MockFilterChain();
+        MockHttpServletResponse read = run(new MockHttpServletRequest("GET", "/api/v1/users/public"), chain);
+        assertThat(read.getStatus()).isEqualTo(200);
+        assertThat(((HttpServletRequest) chain.getRequest()).getHeader("X-User-Id")).isNull();
+
+        assertThat(run(new MockHttpServletRequest("POST", "/api/v1/users/public"), new MockFilterChain()).getStatus())
+                .isEqualTo(401);
+        assertThat(run(new MockHttpServletRequest("GET", "/api/v1/users/publicity"), new MockFilterChain()).getStatus())
+                .isEqualTo(401);
+        assertThat(run(new MockHttpServletRequest("PUT", "/api/v1/users/me/avatar"), new MockFilterChain()).getStatus())
+                .isEqualTo(401);
+    }
+
+    @Test
     void anExpiredTokenIsRefusedEvenOnAPublicRead() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/posts");
         request.addHeader("Authorization", "Bearer " + token(SECRET, ISSUER, Instant.now().minusSeconds(60)));

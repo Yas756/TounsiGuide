@@ -2,6 +2,7 @@ import { Component, effect, inject, input, signal, untracked } from '@angular/co
 import { RouterLink } from '@angular/router';
 import { BusinessApiService } from '../core/business-api.service';
 import { BusinessPage } from '../core/business.model';
+import { AvatarComponent } from './avatar.component';
 
 /**
  * « Voir la page officielle » next to a confirmed Location, when that Location has a verified business page.
@@ -10,11 +11,12 @@ import { BusinessPage } from '../core/business.model';
 @Component({
   selector: 'app-official-page-link',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, AvatarComponent],
   template: `
     @if (page(); as p) {
       <a class="official-page-link" [routerLink]="['/pages', p.id]" [title]="'Page officielle de ' + p.name">
-        <span aria-hidden="true">✓</span> Voir la page officielle
+        @if (p.logoUrl) { <app-avatar [name]="p.name" [src]="p.logoUrl" size="sm" /> } @else { <span aria-hidden="true">✓</span> }
+        Voir la page officielle
       </a>
     }
   `,

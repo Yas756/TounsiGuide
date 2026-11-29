@@ -61,8 +61,9 @@ public class WallController {
             @PathVariable Long pageId,
             CurrentUser user,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "" + Paging.DEFAULT_SIZE) int size
+            @RequestParam(defaultValue = "" + Paging.DEFAULT_SIZE) int size,
+            @RequestParam(defaultValue = "false") boolean all
     ) {
-        return service.history(pageId, user, page, size);
+        return service.history(pageId, user, page, size, all);
     }
 }

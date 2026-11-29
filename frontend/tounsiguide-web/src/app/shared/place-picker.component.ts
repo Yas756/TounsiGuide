@@ -5,6 +5,7 @@ import { ApiLocation, categoryLabel, PlaceSearchResponse, PlaceSuggestion, place
 import { LocationApiService } from '../core/location-api.service';
 import { toUiError, UiError } from '../core/api-error.model';
 import { createMap, createPin, distanceMeters } from './map';
+import { UnresolvedBadgeComponent } from './unresolved-badge.component';
 
 /** A map click this close to a named place picks that place (its name, position and OpenStreetMap id). */
 const SNAP_METERS = 60;
@@ -19,6 +20,7 @@ const MIN_QUERY_LENGTH = 2;
 @Component({
   selector: 'app-place-picker',
   standalone: true,
+  imports: [UnresolvedBadgeComponent],
   templateUrl: './place-picker.component.html',
 })
 export class PlacePickerComponent {

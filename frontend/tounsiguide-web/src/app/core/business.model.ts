@@ -80,6 +80,88 @@ export interface BusinessPage {
   /** Star ratings (S3-US12): average rounded to 0.1 (null without ratings) and number of ratings. Older backends leave them out. */
   ratingAverage?: number | null;
   ratingCount?: number;
+  /** Branding (paths /api/v1/media/{id}/file, colours #RRGGBB); null when not customized. Older backends leave them out. */
+  logoUrl?: string | null;
+  coverUrl?: string | null;
+  backgroundUrl?: string | null;
+  themeColor?: string | null;
+  backgroundColor?: string | null;
+  tagline?: string | null;
+}
+
+/** Body of PUT /api/v1/business-pages/{id}/branding: the whole branding (null clears a field). */
+export interface UpdateBrandingRequest {
+  logoMediaId: string | null;
+  coverMediaId: string | null;
+  backgroundMediaId: string | null;
+  themeColor: string | null;
+  backgroundColor: string | null;
+  tagline: string | null;
+}
+
+/** GET /api/v1/business-pages/{id}/stats (members and Admin). */
+export interface PageStats {
+  pageId: number;
+  ratingAverage: number | null;
+  ratingCount: number;
+  /** ratingDistribution[0] = 1-star ratings … [4] = 5-star ratings. */
+  ratingDistribution: number[];
+  /** Null when the Location Service did not answer. */
+  wallPostCount: number | null;
+  hiddenPostCount: number;
+  memberCount: number;
+  lastUpdatedAt: string | null;
+  lastActivityAt: string | null;
+}
+
+export const TAGLINE_MAX_LENGTH = 160;
+const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
+
+/** The media id inside a path such as /api/v1/media/{id}/file, or null. */
+export function mediaIdOf(path: string | null | undefined): string | null {
+  const match = /\/api\/v1\/media\/([0-9a-fA-F-]{36})\/file/.exec(path ?? '');
+  return match ? match[1] : null;
+}
+
+/** Same rules as UpdateBrandingRequest in the Business Service, with French messages. */
+export function validateBranding(form: UpdateBrandingRequest): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (form.themeColor && !HEX_COLOR.test(form.themeColor)) errors['themeColor'] = 'Couleur invalide (format #RRGGBB).';
+  if (form.backgroundColor && !HEX_COLOR.test(form.backgroundColor)) errors['backgroundColor'] = 'Couleur invalide (format #RRGGBB).';
+  if ((form.tagline ?? '').trim().length > TAGLINE_MAX_LENGTH) errors['tagline'] = `${TAGLINE_MAX_LENGTH} caractères au maximum.`;
+  return errors;
+}
+
+/** Relative luminance (WCAG) of a #RRGGBB colour. */
+export function luminance(hex: string): number {
+  const channel = (i: number) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+}
+
+/** Black or white, whichever reads best on the given colour (WCAG contrast). */
+export function readableTextColor(hex: string | null | undefined): string {
+  if (!hex || !HEX_COLOR.test(hex)) return '#ffffff';
+  const l = luminance(hex);
+  const onWhite = 1.05 / (l + 0.05);
+  const onBlack = (l + 0.05) / 0.05;
+  return onBlack >= onWhite ? '#1a1a1a' : '#ffffff';
+}
+
+/** CSS variables of a branded page: --page-accent and its readable text colour, plus the page background. */
+export function brandingStyle(page: Pick<BusinessPage, 'themeColor' | 'backgroundColor'>): Record<string, string> {
+  const style: Record<string, string> = {};
+  if (page.themeColor && HEX_COLOR.test(page.themeColor)) {
+    style['--page-accent'] = page.themeColor;
+    style['--page-accent-ink'] = readableTextColor(page.themeColor);
+  }
+  if (page.backgroundColor && HEX_COLOR.test(page.backgroundColor)) {
+    style['--page-bg'] = page.backgroundColor;
+    style['--page-bg-ink'] = readableTextColor(page.backgroundColor);
+  }
+  return style;
 }
 
 /** GET/PUT/DELETE /api/v1/business-pages/{id}/rating (S3-US12). */
@@ -136,6 +218,7 @@ export type BusinessAuditAction =
   | 'REQUEST_APPROVED'
   | 'REQUEST_REJECTED'
   | 'PAGE_UPDATED'
+  | 'PAGE_BRANDING_UPDATED'
   | 'POST_HIDDEN'
   | 'POST_UNHIDDEN';
 
@@ -158,8 +241,8 @@ export const REQUEST_STATUS_LABEL: Record<PageRequestStatus, string> = {
 };
 
 export const PAGE_ROLE_LABEL: Record<PageRole, string> = {
-  OWNER: 'Propriétaire',
-  EDITOR: 'Éditeur',
+  OWNER: 'Représentant',
+  EDITOR: 'Représentant',
 };
 
 export const AUDIT_ACTION_LABEL: Record<BusinessAuditAction, string> = {
@@ -167,6 +250,7 @@ export const AUDIT_ACTION_LABEL: Record<BusinessAuditAction, string> = {
   REQUEST_APPROVED: 'Demande approuvée',
   REQUEST_REJECTED: 'Demande refusée',
   PAGE_UPDATED: 'Informations modifiées',
+  PAGE_BRANDING_UPDATED: 'Image de marque modifiée',
   POST_HIDDEN: 'Publication masquée',
   POST_UNHIDDEN: 'Publication affichée à nouveau',
 };

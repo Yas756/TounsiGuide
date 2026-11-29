@@ -40,7 +40,7 @@
     @for (p of posts(); track p.id) {
       <article class="card post post-card">
         <header class="post-head">
-          <app-avatar [name]="p.authorName" />
+          <app-avatar [name]="p.authorName" [userId]="p.authorId" />
           <div class="post-author">
             <strong>{{ p.authorName }}</strong>
             <span class="muted small" [title]="fullDate(p.createdAt)">
@@ -59,8 +59,9 @@
           <div class="post-place" aria-label="État du lieu">
             @if (summaryOf(p.id); as s) {
               @if (s.confirmed; as c) {
-                <app-location-tag [locationId]="c.locationId" [location]="locationById().get(c.locationId)" />
-                <span class="status status-confirmed" [title]="'Lieu confirmé · confiance ' + c.score + ' / 100'">Confirmé</span>
+                <app-location-tag [locationId]="c.locationId" [location]="locationById().get(c.locationId)"
+                                  [needsVerification]="c.needsVerification ?? null" />
+                <span class="status status-confirmed" title="Lieu confirmé">Confirmé</span>
                 <app-official-page-link [locationId]="c.locationId" />
               } @else {
                 @if (p.locationId !== null) {

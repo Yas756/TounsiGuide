@@ -5,6 +5,7 @@ C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\location-se
 C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\location-service\src\main\java\com\tounsiguide\locationservice\association\AssociationController.java
 C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\location-service\src\main\java\com\tounsiguide\locationservice\association\AssociationDecision.java
 C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\location-service\src\main\java\com\tounsiguide\locationservice\association\AssociationEvidence.java
+C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\location-service\src\main\java\com\tounsiguide\locationservice\association\AssociationLocationTrust.java
 C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\location-service\src\main\java\com\tounsiguide\locationservice\association\AssociationMapper.java
 C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\location-service\src\main\java\com\tounsiguide\locationservice\association\AssociationProperties.java
 C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\location-service\src\main\java\com\tounsiguide\locationservice\association\AssociationRepository.java
@@ -59,6 +60,7 @@ C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\location-se
 C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\location-service\src\main\java\com\tounsiguide\locationservice\location\LocationRepository.java
 C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\location-service\src\main\java\com\tounsiguide\locationservice\location\LocationService.java
 C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\location-service\src\main\java\com\tounsiguide\locationservice\location\LocationSource.java
+C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\location-service\src\main\java\com\tounsiguide\locationservice\location\LocationTrust.java
 C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\location-service\src\main\java\com\tounsiguide\locationservice\LocationServiceApplication.java
 C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\location-service\src\main\java\com\tounsiguide\locationservice\matching\analysis\AnalysisContext.java
 C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\location-service\src\main\java\com\tounsiguide\locationservice\matching\analysis\AnalysisProperties.java

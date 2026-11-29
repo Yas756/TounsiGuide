@@ -49,6 +49,13 @@ public class MediaService {
     static final String NOT_AVAILABLE = "Fichier introuvable ou déjà utilisé.";
     static final String POST_LIMIT = "6 fichiers maximum, dont une seule vidéo.";
     static final String COMMENT_LIMIT = "Un seul fichier par commentaire.";
+    static final String UNKNOWN_PURPOSE = "Usage inconnu (AVATAR, PAGE_LOGO, PAGE_COVER ou PAGE_BACKGROUND).";
+    static final String PURPOSE_IMAGE_ONLY = "Format non accepté : choisissez une image JPEG, PNG ou WebP.";
+    static final String PURPOSE_NOT_ATTACHABLE =
+            "Une photo de profil ou une image de page ne peut pas être jointe à une publication ou à un commentaire.";
+
+    /** Size limit of a profile picture or page image (purpose media). */
+    public static final long MAX_PURPOSE_IMAGE_BYTES = 5L * 1024 * 1024;
 
     /** Unattached files are removed after this delay. */
     static final Duration ORPHAN_MAX_AGE = Duration.ofHours(24);
@@ -77,10 +84,28 @@ public class MediaService {
     /** Checks the real format and the size of the file, stores it and records it as not attached yet. */
     @Transactional
     public Media upload(MultipartFile file, CurrentUser user) {
+        return upload(file, user, null);
+    }
+
+    /**
+     * Same, for a profile picture or a page image when {@code purpose} is set: an image only (JPEG, PNG, WebP),
+     * at most 5 MB, kept until it is replaced (never purged) and never attachable to a post or a comment.
+     */
+    @Transactional
+    public Media upload(MultipartFile file, CurrentUser user, MediaPurpose purpose) {
         if (file == null || file.isEmpty()) {
             throw new MediaValidationException(FILE_FIELD, EMPTY_FILE);
         }
         MediaFormat format = detectFormat(file);
+        if (purpose != null) {
+            if (format.kind() != MediaKind.IMAGE) {
+                throw new MediaValidationException(FILE_FIELD, PURPOSE_IMAGE_ONLY);
+            }
+            if (file.getSize() > MAX_PURPOSE_IMAGE_BYTES) {
+                throw new MediaValidationException(FILE_FIELD,
+                        "La photo dépasse " + megabytes(MAX_PURPOSE_IMAGE_BYTES) + " Mo.");
+            }
+        }
         checkSize(format.kind(), file.getSize());
 
         String key;
@@ -90,7 +115,8 @@ public class MediaService {
             throw new UncheckedIOException("Could not read the uploaded file", exception);
         }
         try {
-            return mediaRepository.save(new Media(format.kind(), format.contentType(), file.getSize(), key, user.id()));
+            return mediaRepository.save(
+                    new Media(format.kind(), format.contentType(), file.getSize(), key, user.id(), purpose));
         } catch (RuntimeException exception) {
             deleteFileQuietly(key);
             throw exception;
@@ -206,7 +232,13 @@ public class MediaService {
         List<Media> chosen = new ArrayList<>();
         for (String id : ids) {
             Media media = found.get(id);
-            if (media == null || !user.id().equals(media.getOwnerId()) || !target.accepts(media)) {
+            if (media == null || !user.id().equals(media.getOwnerId())) {
+                throw new MediaValidationException(IDS_FIELD, NOT_AVAILABLE);
+            }
+            if (media.getPurpose() != null) {
+                throw new MediaValidationException(IDS_FIELD, PURPOSE_NOT_ATTACHABLE);
+            }
+            if (!target.accepts(media)) {
                 throw new MediaValidationException(IDS_FIELD, NOT_AVAILABLE);
             }
             chosen.add(media);
@@ -237,12 +269,14 @@ public class MediaService {
 
     /**
      * Removes the files uploaded more than 24 hours ago and never attached. The media of a deleted post stay
-     * attached to it (soft delete), so they are never removed here.
+     * attached to it (soft delete), so they are never removed here. Profile pictures and page images (purpose set)
+     * are never attached either and are never removed here.
      */
     @Transactional
     public int deleteOrphans() {
         List<Media> orphans = mediaRepository
-                .findAllByPostIdIsNullAndCommentIdIsNullAndCreatedAtBefore(Instant.now().minus(ORPHAN_MAX_AGE));
+                .findAllByPostIdIsNullAndCommentIdIsNullAndPurposeIsNullAndCreatedAtBefore(
+                        Instant.now().minus(ORPHAN_MAX_AGE));
         delete(orphans);
         return orphans.size();
     }

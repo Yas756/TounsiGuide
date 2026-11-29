@@ -31,10 +31,14 @@ public class MediaController {
      * Step 1: upload one photo or video (multipart field {@code file}). The returned id is then sent in
      * {@code mediaIds} when creating or editing a post or a comment. The user parameter comes first so an
      * anonymous call gets 401 before any check of the file.
+     * <p>
+     * With {@code ?purpose=AVATAR|PAGE_LOGO|PAGE_COVER|PAGE_BACKGROUND} the file is a profile picture or an image of
+     * an official page instead: image only, 5 MB at most, never purged, and refused in {@code mediaIds}.
      */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<MediaResponse> upload(CurrentUser user, @RequestParam("file") MultipartFile file) {
-        Media media = mediaService.upload(file, user);
+    public ResponseEntity<MediaResponse> upload(CurrentUser user, @RequestParam("file") MultipartFile file,
+                                                @RequestParam(name = "purpose", required = false) String purpose) {
+        Media media = mediaService.upload(file, user, MediaPurpose.parse(purpose).orElse(null));
         return ResponseEntity.status(HttpStatus.CREATED).body(MediaResponse.of(media));
     }
 

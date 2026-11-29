@@ -9,6 +9,9 @@
       <a routerLink="/feed" routerLinkActive="active">Fil général</a>
       <a routerLink="/pages" routerLinkActive="active">Pages pro</a>
       <a routerLink="/modules" routerLinkActive="active">Modules</a>
+      @if (auth.hasRole('BUSINESS_REP')) {
+        <a routerLink="/my-pages" routerLinkActive="active">Mes pages</a>
+      }
       @if (auth.isAdmin()) {
         <a routerLink="/admin" routerLinkActive="active">Administration</a>
       }
@@ -18,8 +21,9 @@
     </form>
     <div class="session">
       @if (auth.user(); as u) {
+        <app-notification-bell />
         <a class="session-name" routerLink="/account" [title]="u.email + ' · Mon compte'">
-          {{ u.displayName }}@if (auth.isAdmin()) { <span class="role-badge">Admin</span> } @else if (auth.hasRole('BUSINESS_REP')) { <span class="role-badge">Représentant</span> }
+          <app-avatar [name]="u.displayName" [userId]="u.id" size="sm" /><span class="session-name-text">{{ u.displayName }}</span>@if (auth.isAdmin()) { <span class="role-badge">Admin</span> } @else if (auth.hasRole('BUSINESS_REP')) { <span class="role-badge">Représentant</span> }
         </a>
         <button type="button" class="btn btn-ghost btn-small" (click)="auth.logout()">Se déconnecter</button>
       } @else {

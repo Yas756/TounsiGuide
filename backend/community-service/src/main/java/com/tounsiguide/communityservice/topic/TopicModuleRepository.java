@@ -24,5 +24,10 @@ public interface TopicModuleRepository extends JpaRepository<TopicModule, Long> 
 
     boolean existsByNameIgnoreCaseAndStatusNot(String name, ModuleStatus status);
 
+    /** Same checks as above, ignoring the module being edited. */
+    boolean existsBySlugAndStatusNotAndIdNot(String slug, ModuleStatus status, Long id);
+
+    boolean existsByNameIgnoreCaseAndStatusNotAndIdNot(String name, ModuleStatus status, Long id);
+
     List<TopicModule> findAllByIdIn(Collection<Long> ids);
 }

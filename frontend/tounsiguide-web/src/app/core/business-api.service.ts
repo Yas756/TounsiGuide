@@ -7,7 +7,9 @@ import {
   BusinessPage,
   CreatePageRequest,
   PageRequest,
+  PageStats,
   RatingSummary,
+  UpdateBrandingRequest,
   PageRequestStatus,
   UpdatePageRequest,
   WallPost,
@@ -93,6 +95,23 @@ export class BusinessApiService {
     return this.http.put<BusinessPage>(`${this.url}/${pageId}`, body);
   }
 
+  /** Logo, cover, background, colours and tagline (page members and Admin). */
+  updateBranding(pageId: number, body: UpdateBrandingRequest): Observable<BusinessPage> {
+    return this.http.put<BusinessPage>(`${this.url}/${pageId}/branding`, body).pipe(tap(() => this.byLocationCache.clear()));
+  }
+
+  // ----- representative shortcuts
+
+  /** The pages the caller is a member of, with their role. */
+  mine(): Observable<BusinessPage[]> {
+    return this.http.get<BusinessPage[]>(`${this.url}/mine`);
+  }
+
+  /** Key figures of a page (members and Admin). */
+  stats(pageId: number): Observable<PageStats> {
+    return this.http.get<PageStats>(`${this.url}/${pageId}/stats`);
+  }
+
   // ----- star ratings (S3-US12)
 
   rating(pageId: number): Observable<RatingSummary> {
@@ -124,8 +143,10 @@ export class BusinessApiService {
     return this.http.post<WallVisibility>(`${this.url}/${pageId}/wall/${postId}/unhide`, {});
   }
 
-  history(pageId: number, page = 0, size = BUSINESS_PAGE_SIZE): Observable<Page<BusinessAuditEntry>> {
-    const params = new HttpParams().set('page', page).set('size', size);
+  /** Hide/unhide history; `all` = every action on the page (approval, information, branding, wall). */
+  history(pageId: number, page = 0, size = BUSINESS_PAGE_SIZE, all = false): Observable<Page<BusinessAuditEntry>> {
+    let params = new HttpParams().set('page', page).set('size', size);
+    if (all) params = params.set('all', true);
     return this.http
       .get<unknown>(`${this.url}/${pageId}/wall/history`, { params })
       .pipe(map(raw => toPage<BusinessAuditEntry>(raw as never, size)));

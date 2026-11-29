@@ -31,7 +31,7 @@ export function withAdmin(roles: Role[], admin: boolean): Role[] {
       <ul class="user-list">
         @for (u of p.items; track u.id) {
           <li class="card user-row">
-            <app-avatar [name]="u.displayName" />
+            <app-avatar [name]="u.displayName" [userId]="u.id" [src]="u.avatarUrl" />
             <div class="user-main">
               <strong>{{ u.displayName }}</strong>
               @if (isSelf(u)) { <span class="muted small"> (vous)</span> }

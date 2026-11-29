@@ -14,7 +14,8 @@ export interface AssociationEvidence {
   id: number;
   type: string;
   direction: EvidenceDirection;
-  weight: number;
+  /** Only sent to an Admin (trust metric, Note 2). */
+  weight?: number | null;
   actorId?: string | null;
   actorName: string | null;
   commentId: number | null;
@@ -55,8 +56,13 @@ export interface Association {
   location: { id: number; name: string; city?: string | null };
   origin: AssociationOrigin;
   status: AssociationStatus;
-  /** 0 to 100: how likely the post belongs to this Location. */
-  score: number;
+  /**
+   * 0 to 100: how likely the post belongs to this Location. Only sent to an Admin (Note 2): never show it in the
+   * public UI. Use `needsVerification` instead.
+   */
+  score?: number | null;
+  /** Score below the unresolved threshold (50) and no Admin settled it: show the "Unresolved" badge (Note 3). */
+  needsVerification?: boolean;
   forced: boolean;
   analysis: AssociationAnalysis | null;
   evidence?: AssociationEvidence[];
@@ -85,7 +91,8 @@ export interface SuggestRequest {
 
 /** Feed summary of one post (GET /api/v1/associations/summary). */
 export interface PostAssociationSummary {
-  confirmed: { associationId: number; locationId: number; score: number } | null;
+  /** `score` only for an Admin; `needsVerification` for everyone (Note 3). */
+  confirmed: { associationId: number; locationId: number; score?: number | null; needsVerification?: boolean } | null;
   openProposals: number;
 }
 
@@ -183,10 +190,16 @@ export const EVIDENCE_LABEL: Record<string, string> = {
   BUSINESS_DISPUTE: 'Contestation du gérant',
 };
 
-/** CSS class of a score: green from 75 (the dispute threshold), orange from 50, red below. */
-export function scoreClass(score: number): string {
-  return score >= 75 ? 'score-high' : score >= 50 ? 'score-mid' : 'score-low';
+/** CSS class of a score (Admin pages only): green from 75 (the dispute threshold), orange from 50, red below. */
+export function scoreClass(score: number | null | undefined): string {
+  const s = score ?? 0;
+  return s >= 75 ? 'score-high' : s >= 50 ? 'score-mid' : 'score-low';
 }
+
+/** Badge text of a place whose trust is too low (Note 3). Never shown with a number. */
+export const UNRESOLVED_LABEL = 'Non résolu · À vérifier';
+/** Longer explanation (tooltip / screen readers). */
+export const UNRESOLVED_HINT = "Ce lieu n'est pas encore assez fiable : il doit être vérifié.";
 
 /**
  * French message for a failed member action. The backend messages are in English and generic,

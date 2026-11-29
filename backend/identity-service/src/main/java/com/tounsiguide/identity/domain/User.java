@@ -46,6 +46,10 @@ public class User {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
+    /** Id of the profile picture (a media of purpose AVATAR in the community-service), or null. */
+    @Column(name = "avatar_media_id", length = 36)
+    private String avatarMediaId;
+
     protected User() {
     }
 
@@ -86,5 +90,13 @@ public class User {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public String getAvatarMediaId() {
+        return avatarMediaId;
+    }
+
+    public void setAvatarMediaId(String avatarMediaId) {
+        this.avatarMediaId = avatarMediaId;
     }
 }

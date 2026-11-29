@@ -34,6 +34,18 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/business-page/business-page.page').then(m => m.BusinessPagePage),
   },
   {
+    path: 'pages/:id/manage',
+    title: 'Gérer la page · TounsiGuide',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/page-manage/page-manage.page').then(m => m.PageManagePage),
+  },
+  {
+    path: 'my-pages',
+    title: 'Tableau de bord représentant · TounsiGuide',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/my-pages/my-pages.page').then(m => m.MyPagesPage),
+  },
+  {
     path: 'business/requests',
     title: 'Demander une page · TounsiGuide',
     canActivate: [authGuard],

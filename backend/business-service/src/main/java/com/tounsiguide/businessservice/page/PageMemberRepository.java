@@ -10,4 +10,9 @@ public interface PageMemberRepository extends JpaRepository<PageMember, Long> {
     Optional<PageMember> findByPageIdAndUserId(Long pageId, String userId);
 
     List<PageMember> findAllByPageIdOrderByAddedAtAsc(Long pageId);
+
+    /** Every page membership of one user (for "Mes pages"). */
+    List<PageMember> findAllByUserIdOrderByAddedAtAsc(String userId);
+
+    long countByPageId(Long pageId);
 }

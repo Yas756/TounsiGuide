@@ -1,5 +1,7 @@
 package com.tounsiguide.locationservice.community;
 
+import com.tounsiguide.locationservice.common.security.ForbiddenException;
+import jakarta.persistence.EntityNotFoundException;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.tounsiguide.locationservice.common.security.InternalTokenFilter;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,8 +20,9 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Reads posts and comments from the Community Service (8081). The Location Service never writes there:
- * {@code Post.locationId} stays the author's claim and is only read (association-api.md, section 7).
+ * Reads posts and comments from the Community Service (8081). {@code Post.locationId} stays the author's claim and is
+ * only read (association-api.md, section 7). The one write is {@link #createPrecisionRequest}: the post author's
+ * question about a suggested place, published as a reply in the discussion (Note 1).
  */
 @Component
 public class CommunityClient {
@@ -95,6 +98,40 @@ public class CommunityClient {
             throw new CommunityServiceUnavailableException(exception);
         }
         return posts;
+    }
+
+    /**
+     * Publishes the post author's precision request in the discussion (a reply under the suggestion comment) and lets
+     * the Community Service notify the suggesters (Note 1). This is the only write this service makes there.
+     *
+     * @return the id of the new comment (null when the answer had no body)
+     * @throws EntityNotFoundException when the post no longer exists (404)
+     * @throws ForbiddenException when the Community Service refuses the author (403)
+     * @throws CommunityServiceUnavailableException when it cannot be reached or fails
+     */
+    public Long createPrecisionRequest(long postId, PrecisionRequest request) {
+        try {
+            CommentSnapshot created = restClient.post().uri("/internal/posts/{id}/precision-requests", postId)
+                    .body(request).retrieve().body(CommentSnapshot.class);
+            return created == null ? null : created.id();
+        } catch (HttpClientErrorException.NotFound exception) {
+            throw new EntityNotFoundException("Post not found: " + postId);
+        } catch (HttpClientErrorException.Forbidden exception) {
+            throw new ForbiddenException("Only the author of the post can ask for precision");
+        } catch (RestClientException exception) {
+            throw new CommunityServiceUnavailableException(exception);
+        }
+    }
+
+    /** Body of {@code POST /internal/posts/{postId}/precision-requests} on the Community Service. */
+    public record PrecisionRequest(
+            String authorId,
+            String authorName,
+            Long parentCommentId,
+            String content,
+            List<String> suggesterIds,
+            String locationName
+    ) {
     }
 
     /** The Community Service's page of posts ({@code content, page, size, totalElements, totalPages}). */

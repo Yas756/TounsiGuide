@@ -128,7 +128,7 @@ describe('AdminModulesPage', () => {
   let api: jasmine.SpyObj<ModuleApiService>;
 
   function render() {
-    api = jasmine.createSpyObj<ModuleApiService>('ModuleApiService', ['queue', 'approve', 'reject', 'archive']);
+    api = jasmine.createSpyObj<ModuleApiService>('ModuleApiService', ['queue', 'approve', 'reject', 'archive', 'create', 'update', 'restore', 'remove']);
     api.queue.and.returnValue(of({ items: [module(7, { status: 'PROPOSED' }), module(8, { status: 'PROPOSED' })], page: 0, size: 20, totalElements: 2, totalPages: 1 }));
     api.approve.and.returnValue(of(module(7)));
     api.reject.and.returnValue(of(module(8, { status: 'REJECTED' })));
@@ -165,6 +165,134 @@ describe('AdminModulesPage', () => {
     page.reason.set('Doublon');
     page.reject(module(8, { status: 'PROPOSED' }));
     expect(api.reject).toHaveBeenCalledWith(8, 'Doublon');
+  });
+
+  function renderTab(items: TopicModule[]) {
+    const fixture = render();
+    api.queue.and.returnValue(of({ items, page: 0, size: 20, totalElements: items.length, totalPages: 1 }));
+    fixture.componentInstance.setStatus(items[0].status);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  const button = (f: ComponentFixture<unknown>, label: string) =>
+    Array.from(el(f).querySelectorAll('button')).find(b => b.textContent?.trim() === label) as HTMLButtonElement | undefined;
+
+  it('archives only after the in-page confirmation, never with window.confirm', () => {
+    spyOn(window, 'confirm');
+    const fixture = renderTab([module(3)]);
+    api.archive.and.returnValue(of(module(3, { status: 'ARCHIVED' })));
+
+    fixture.componentInstance.archive(module(3));
+    expect(api.archive).not.toHaveBeenCalled();
+
+    button(fixture, 'Archiver')!.click();
+    fixture.detectChanges();
+    expect(el(fixture).textContent).toContain('Archiver « Cafés » ?');
+    (el(fixture).querySelector('.confirm-archive') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(api.archive).toHaveBeenCalledWith(3);
+    expect(window.confirm).not.toHaveBeenCalled();
+    expect(el(fixture).textContent).toContain('archivé');
+  });
+
+  it('restores an archived module after a confirmation', () => {
+    const fixture = renderTab([module(3, { status: 'ARCHIVED' })]);
+    api.restore.and.returnValue(of(module(3)));
+
+    button(fixture, 'Restaurer')!.click();
+    fixture.detectChanges();
+    expect(api.restore).not.toHaveBeenCalled();
+    (el(fixture).querySelector('.confirm-restore') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(api.restore).toHaveBeenCalledWith(3);
+    expect(el(fixture).querySelectorAll('.admin-module').length).toBe(0);
+  });
+
+  it('deletes permanently only when the admin types the exact module name', () => {
+    const fixture = renderTab([module(3, { status: 'ARCHIVED' })]);
+    api.remove.and.returnValue(of(undefined));
+    const page = fixture.componentInstance;
+
+    button(fixture, 'Supprimer')!.click();
+    fixture.detectChanges();
+    const confirmButton = () => el(fixture).querySelector('.confirm-delete') as HTMLButtonElement;
+    expect(el(fixture).textContent).toContain('irréversible');
+    expect(confirmButton().disabled).toBeTrue();
+
+    page.deleteName.set('cafés');
+    page.remove(module(3, { status: 'ARCHIVED' }));
+    expect(api.remove).not.toHaveBeenCalled();
+
+    page.deleteName.set(' Cafés ');
+    fixture.detectChanges();
+    expect(confirmButton().disabled).toBeFalse();
+    confirmButton().click();
+    fixture.detectChanges();
+
+    expect(api.remove).toHaveBeenCalledWith(3);
+    expect(el(fixture).textContent).toContain('supprimé définitivement');
+    expect(el(fixture).querySelectorAll('.admin-module').length).toBe(0);
+  });
+
+  it('offers no delete button on an approved module (archive first)', () => {
+    const fixture = renderTab([module(3)]);
+
+    expect(button(fixture, 'Supprimer')).toBeUndefined();
+    expect(button(fixture, 'Archiver')).toBeDefined();
+    expect(button(fixture, 'Modifier')).toBeDefined();
+  });
+
+  it('shows the server message when the delete is refused (409)', () => {
+    const fixture = renderTab([module(3, { status: 'REJECTED' })]);
+    api.remove.and.returnValue(throwError(() => new HttpErrorResponse({
+      status: 409, error: { code: 'CONFLICT', message: 'Archivez le module avant de le supprimer définitivement' },
+    })));
+    const page = fixture.componentInstance;
+
+    page.askConfirm(module(3, { status: 'REJECTED' }), 'delete');
+    page.deleteName.set('Cafés');
+    page.remove(module(3, { status: 'REJECTED' }));
+    fixture.detectChanges();
+
+    expect(el(fixture).textContent).toContain('Archivez le module avant de le supprimer définitivement');
+    expect(el(fixture).querySelectorAll('.admin-module').length).toBe(1);
+  });
+
+  it('edits the name, description and icon of a module', () => {
+    const fixture = renderTab([module(3)]);
+    api.update.and.returnValue(of(module(3, { name: 'Cafés & Thé', slug: 'cafes-the' })));
+    const page = fixture.componentInstance;
+
+    page.startEdit(module(3));
+    page.patchEdit('name', 'Cafés & Thé');
+    page.saveEdit(module(3));
+    fixture.detectChanges();
+
+    expect(api.update).toHaveBeenCalledWith(3, { name: 'Cafés & Thé', description: 'Où boire un café', icon: '☕' });
+    expect(el(fixture).textContent).toContain('Module « Cafés & Thé » modifié.');
+  });
+
+  it('validates and creates a module that is approved at once', () => {
+    const fixture = render();
+    api.create.and.returnValue(of(module(12, { name: 'Plages' })));
+    const page = fixture.componentInstance;
+
+    page.toggleCreate();
+    page.create();
+    fixture.detectChanges();
+    expect(api.create).not.toHaveBeenCalled();
+    expect(el(fixture).textContent).toContain('Le nom est obligatoire.');
+
+    page.patchCreate('name', ' Plages ');
+    page.patchCreate('description', 'Sable fin');
+    page.create();
+    fixture.detectChanges();
+
+    expect(api.create).toHaveBeenCalledWith({ name: 'Plages', description: 'Sable fin', icon: null });
+    expect(el(fixture).textContent).toContain('Module « Plages » créé et approuvé.');
   });
 });
 

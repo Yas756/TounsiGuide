@@ -1,4 +1,5 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { UnresolvedBadgeComponent } from '../../shared/unresolved-badge.component';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LocationApiService } from '../../core/location-api.service';
 import { ApiLocation, CreateLocationRequest } from '../../core/api-location.model';
@@ -99,7 +100,7 @@ export function createLocationErrorMessage(error: UiError): string {
 @Component({
   selector: 'app-admin-locations',
   standalone: true,
-  imports: [FormsModule, ErrorBannerComponent],
+  imports: [FormsModule, ErrorBannerComponent, UnresolvedBadgeComponent],
   template: `
     <section class="card admin-location-form" aria-labelledby="new-location-title">
       <h2 id="new-location-title">Ajouter un lieu</h2>
@@ -167,16 +168,21 @@ export function createLocationErrorMessage(error: UiError): string {
                  placeholder="Nom, autre nom ou ville" />
         </label>
         <button type="submit" class="btn btn-ghost">Chercher</button>
+        <label class="small unresolved-filter">
+          <input type="checkbox" name="onlyUnresolved" [ngModel]="onlyUnresolved()" (ngModelChange)="onlyUnresolved.set($event)" />
+          Seulement les lieux à vérifier
+        </label>
       </form>
       <app-error-banner [error]="listError()" [retryable]="true" (retry)="search()" />
       @if (listLoading()) {
         <div class="card skeleton" aria-busy="true"><div></div><div></div><div></div></div>
       } @else {
         <ul class="location-list">
-          @for (l of locations(); track l.id) {
+          @for (l of shownLocations(); track l.id) {
             <li class="card location-row" [class.just-added]="l.id === lastCreatedId()">
               <div>
                 <strong>{{ l.name }}</strong>@if (l.city) { <span class="muted">, {{ l.city }}</span> }
+                @if (l.needsVerification) { <app-unresolved-badge /> }
                 <div class="muted small">
                   n° {{ l.id }}@if (l.category) { · {{ l.category }} }@if (l.source === 'MAP') { · ajouté depuis la carte }
                   @if (l.latitude !== null && l.longitude !== null) { · {{ l.latitude }}, {{ l.longitude }} }
@@ -205,6 +211,10 @@ export class AdminLocationsPage implements OnInit {
 
   readonly query = signal('');
   readonly locations = signal<ApiLocation[]>([]);
+  /** Note 3: show only the places whose trust is below the threshold. */
+  readonly onlyUnresolved = signal(false);
+  readonly shownLocations = computed(() =>
+    this.onlyUnresolved() ? this.locations().filter(l => l.needsVerification) : this.locations());
   readonly listLoading = signal(true);
   readonly listError = signal<UiError | null>(null);
 

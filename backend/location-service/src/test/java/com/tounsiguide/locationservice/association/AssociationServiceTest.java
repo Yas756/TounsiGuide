@@ -9,6 +9,7 @@ import com.tounsiguide.locationservice.common.error.ConflictException;
 import com.tounsiguide.locationservice.common.security.CurrentUser;
 import com.tounsiguide.locationservice.common.security.ForbiddenException;
 import com.tounsiguide.locationservice.community.CommunityClient;
+import com.tounsiguide.locationservice.community.CommunityServiceUnavailableException;
 import com.tounsiguide.locationservice.community.CommunityClient.PostSnapshot;
 import com.tounsiguide.locationservice.location.Location;
 import com.tounsiguide.locationservice.location.LocationRepository;
@@ -21,6 +22,7 @@ import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -40,6 +42,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -78,7 +81,7 @@ class AssociationServiceTest {
     @BeforeEach
     void setUp() {
         service = new AssociationService(repository, locationRepository, communityClient,
-                new AssociationScorer(properties), properties, new AssociationMapper(JsonMapper.builder().build()), events);
+                new AssociationScorer(properties), properties, new AssociationMapper(JsonMapper.builder().build(), properties), events);
         cafeRoma = location(14L, "Café Roma");
         cafeRome = location(15L, "Café Rome");
         bardo = location(5L, "Musée national du Bardo");
@@ -325,10 +328,12 @@ class AssociationServiceTest {
         AssociationResponse response = result.association();
         assertThat(response.origin()).isEqualTo(Origin.MEMBER);
         assertThat(response.status()).isEqualTo(Status.PROPOSED);
-        assertThat(response.score()).isEqualTo(60);   // 3 / (3 + 2)
+        assertThat(stored.getFirst().getScore()).isEqualTo(60);   // 3 / (3 + 2)
+        assertThat(response.score()).as("a member never receives the trust score").isNull();
+        assertThat(response.needsVerification()).isFalse();
         assertThat(response.evidence()).singleElement().satisfies(e -> {
             assertThat(e.type()).isEqualTo(EvidenceType.MEMBER_SUGGESTION);
-            assertThat(e.weight()).isEqualTo(3);
+            assertThat(e.weight()).as("no evidence weight for members").isNull();
             assertThat(e.actorName()).isEqualTo("Ali");
             assertThat(e.commentId()).isEqualTo(88L);
         });
@@ -342,7 +347,7 @@ class AssociationServiceTest {
                 new SuggestAssociationRequest(14L, null, null), MEMBER_2);
 
         assertThat(result.created()).isFalse();
-        assertThat(result.association().score()).isEqualTo(75);   // 6 / (6 + 2)
+        assertThat(stored.getFirst().getScore()).isEqualTo(75);   // 6 / (6 + 2)
         assertThat(stored).hasSize(1);
     }
 
@@ -399,7 +404,7 @@ class AssociationServiceTest {
 
         assertThat(response.status()).isEqualTo(Status.CONFIRMED);
         assertThat(evidenceTypes(proposal)).contains(EvidenceType.AUTHOR_CONFIRMED);
-        assertThat(response.score()).isEqualTo(87);
+        assertThat(proposal.getScore()).isEqualTo(87);
         assertThat(response.decidedBy()).isEqualTo(AUTHOR.id());
         assertThat(authorClaim.getStatus()).isEqualTo(Status.REJECTED);
         assertThat(stored.stream().filter(a -> a.getStatus() == Status.CONFIRMED)).hasSize(1);
@@ -466,6 +471,44 @@ class AssociationServiceTest {
     }
 
     @Test
+    void clarifyPublishesTheQuestionUnderTheSuggestionCommentForTheSuggesters() {
+        Association proposal = new Association(POST_ID, cafeRoma, Origin.MEMBER, Status.PROPOSED, "member-1", "Karim");
+        proposal.addEvidence(EvidenceType.MEMBER_SUGGESTION, 3, "member-1", "Karim", 88L, "Café Roma");
+        proposal.addEvidence(EvidenceType.MEMBER_SUGGESTION, 3, "member-2", "Amira", null, null);
+        store(proposal);
+
+        service.clarify(proposal.getId(), "Which branch?", AUTHOR);
+
+        ArgumentCaptor<CommunityClient.PrecisionRequest> sent = ArgumentCaptor.forClass(CommunityClient.PrecisionRequest.class);
+        verify(communityClient).createPrecisionRequest(eq(POST_ID), sent.capture());
+        assertThat(sent.getValue().authorId()).isEqualTo(AUTHOR.id());
+        assertThat(sent.getValue().parentCommentId()).isEqualTo(88L);
+        assertThat(sent.getValue().content()).isEqualTo("Which branch?");
+        assertThat(sent.getValue().suggesterIds()).containsExactly("member-1", "member-2");
+        assertThat(sent.getValue().locationName()).isEqualTo("Café Roma");
+    }
+
+    @Test
+    void clarifySavesNothingWhenTheDiscussionCannotBeUpdated() {
+        Association proposal = existing(cafeRoma, Origin.MEMBER, Status.PROPOSED, EvidenceType.MEMBER_SUGGESTION);
+        int decisions = proposal.getDecisions().size();
+        when(communityClient.createPrecisionRequest(eq(POST_ID), any()))
+                .thenThrow(new CommunityServiceUnavailableException(new RuntimeException("down")));
+
+        assertThatThrownBy(() -> service.clarify(proposal.getId(), "?", AUTHOR))
+                .isInstanceOf(CommunityServiceUnavailableException.class);
+        assertThat(proposal.getDecisions()).hasSize(decisions);
+    }
+
+    @Test
+    void theSuggestionCommentFallsBackToACommentNamingThePlace() {
+        Association mention = new Association(POST_ID, cafeRoma, Origin.MENTION, Status.PROPOSED, null, null);
+        mention.addEvidence(EvidenceType.TEXT_MENTION, 2, null, null, 91L, "Lieu cité");
+        assertThat(AssociationService.suggestionCommentId(mention)).isEqualTo(91L);
+        assertThat(AssociationService.suggesterIds(mention, AUTHOR.id())).isEmpty();
+    }
+
+    @Test
     void clarifyOnAConfirmedAssociationIs409() {
         Association confirmed = existing(cafeRoma, Origin.AUTHOR, Status.CONFIRMED, EvidenceType.AUTHOR_TAG);
 
@@ -481,7 +524,7 @@ class AssociationServiceTest {
         AssociationResponse response = service.dispute(confirmed.getId(), "It was Café Rome", MEMBER);
 
         assertThat(response.status()).isEqualTo(Status.DISPUTED);
-        assertThat(response.score()).isEqualTo(77);
+        assertThat(confirmed.getScore()).isEqualTo(77);
         assertThat(evidenceTypes(confirmed)).containsExactly(EvidenceType.AUTHOR_TAG, EvidenceType.MEMBER_DISPUTE);
         assertThat(lastDecision(confirmed).getActorRole()).isEqualTo("MEMBER");
         verify(events).publishEvent(new AnalysisRequested(POST_ID, Trigger.DISPUTED));
@@ -514,7 +557,7 @@ class AssociationServiceTest {
 
         AssociationResponse response = service.dispute(confirmed.getId(), "agree, wrong", MEMBER_2);
         assertThat(response.status()).isEqualTo(Status.DISPUTED);
-        assertThat(response.score()).isEqualTo(63);   // 10 / 16
+        assertThat(confirmed.getScore()).isEqualTo(63);   // 10 / 16
     }
 
     @Test
@@ -691,7 +734,8 @@ class AssociationServiceTest {
 
         assertThat(confirmed.getStatus()).isEqualTo(Status.CONFIRMED);
         assertThat(confirmed.getScore()).isEqualTo(100);
-        assertThat(service.listForPost(POST_ID).getFirst().analysis()).containsEntry("supportScore", 10);
+        assertThat(service.listForPost(POST_ID, true).getFirst().analysis()).containsEntry("supportScore", 10);
+        assertThat(service.listForPost(POST_ID).getFirst().analysis()).as("public view").isNull();
     }
 
     // ------------------------------------------------------------------ softer dispute rule (2026-11-15)
@@ -788,6 +832,64 @@ class AssociationServiceTest {
         assertThat(summary.get("1").openProposals()).isEqualTo(1);
         assertThat(summary.get("2").confirmed()).isNull();
         assertThat(summary.get("2").openProposals()).isZero();
+        assertThat(summary.get("1").confirmed().score()).as("public summary has no score").isNull();
+        assertThat(summary.get("1").confirmed().needsVerification()).isFalse();
+        assertThat(service.summary(List.of(POST_ID, 2L), true).get("1").confirmed().score()).isEqualTo(100);
+    }
+
+    // ------------------------------------------------------------------ Note 2 and 3: trust visibility, unresolved
+
+    @Test
+    void thePublicListHasNoTrustMetricsButTheAdminViewHasThem() {
+        existing(cafeRoma, Origin.MEMBER, Status.PROPOSED, EvidenceType.MEMBER_SUGGESTION);
+
+        AssociationResponse publicView = service.listForPost(POST_ID).getFirst();
+        AssociationResponse adminView = service.listForPost(POST_ID, true).getFirst();
+
+        assertThat(publicView.score()).isNull();
+        assertThat(publicView.evidence()).allSatisfy(e -> assertThat(e.weight()).isNull());
+        assertThat(adminView.score()).isEqualTo(60);
+        assertThat(adminView.evidence()).allSatisfy(e -> assertThat(e.weight()).isNotNull());
+    }
+
+    @Test
+    void aPlaceBelowTheUnresolvedThresholdNeedsVerification() {
+        // TEXT_MENTION 2 against prior 2 = 50: exactly the threshold, shown normally.
+        Association atThreshold = existing(cafeRoma, Origin.MENTION, Status.PROPOSED, EvidenceType.TEXT_MENTION);
+        // 2 / (2 + 2 + 2) = 33: below.
+        Association below = existing(cafeRome, Origin.MENTION, Status.PROPOSED, EvidenceType.TEXT_MENTION,
+                EvidenceType.COMPETING_CLAIM);
+
+        assertThat(atThreshold.getScore()).isEqualTo(50);
+        assertThat(below.getScore()).isEqualTo(33);
+        List<AssociationResponse> list = service.listForPost(POST_ID);
+        assertThat(list).filteredOn(r -> r.location().id() == 14L).singleElement()
+                .satisfies(r -> assertThat(r.needsVerification()).isFalse());
+        assertThat(list).filteredOn(r -> r.location().id() == 15L).singleElement()
+                .satisfies(r -> assertThat(r.needsVerification()).isTrue());
+    }
+
+    @Test
+    void aPlaceSettledByAnAdminNeverNeedsVerification() {
+        Association low = existing(cafeRome, Origin.MENTION, Status.PROPOSED, EvidenceType.TEXT_MENTION,
+                EvidenceType.COMPETING_CLAIM);
+        AssociationMapper mapper = new AssociationMapper(JsonMapper.builder().build(), properties);
+        assertThat(mapper.needsVerification(low)).isTrue();
+
+        service.review(low.getId(), new ReviewRequest(ReviewDecision.VALIDATE, "Photo checked"), ADMIN);
+
+        assertThat(low.getStatus()).isEqualTo(Status.CONFIRMED);
+        assertThat(low.getScore()).isLessThan(50);
+        assertThat(mapper.needsVerification(low)).isFalse();
+    }
+
+    @Test
+    void theThresholdIsConfigurable() {
+        AssociationProperties strict = new AssociationProperties(null, null, null, null, 80);
+        Association proposal = existing(cafeRoma, Origin.MEMBER, Status.PROPOSED, EvidenceType.MEMBER_SUGGESTION);
+
+        assertThat(new AssociationMapper(JsonMapper.builder().build(), strict).needsVerification(proposal)).isTrue();
+        assertThat(new AssociationMapper(JsonMapper.builder().build(), properties).needsVerification(proposal)).isFalse();
     }
 
     @Test

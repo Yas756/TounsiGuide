@@ -13,6 +13,8 @@ export interface AdminUser {
   roles: Role[];
   enabled?: boolean;
   createdAt?: string;
+  /** Path of the profile picture, null without picture. */
+  avatarUrl?: string | null;
 }
 
 /** Admin endpoints of the Identity Service (AUTH_CONTRACT.md §4). ADMIN only, the backend answers 403 otherwise. */

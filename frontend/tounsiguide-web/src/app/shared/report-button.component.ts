@@ -45,7 +45,7 @@ import { toUiError } from '../core/api-error.model';
             <textarea rows="2" [name]="'detail-' + targetType() + '-' + targetId()" [ngModel]="detail()" (ngModelChange)="detail.set($event)"></textarea>
             <span class="hint char-count" [class.near-limit]="detail().length > detailMax - 100">{{ detail().length }} / {{ detailMax }}</span>
           </label>
-          <p class="muted small">Le contenu reste visible : un modérateur examine le signalement.</p>
+          <p class="muted small">Le contenu reste visible : un Admin examine le signalement.</p>
           @if (error(); as m) { <div class="banner banner-error" role="alert">{{ m }}</div> }
           <div class="actions">
             <button type="button" class="btn btn-ghost btn-small" (click)="cancel()" [disabled]="sending()">Annuler</button>
@@ -99,14 +99,14 @@ export class ReportButtonComponent {
         next: () => {
           this.sending.set(false);
           this.open.set(false);
-          this.sent.set("Signalement envoyé, un modérateur va l'examiner.");
+          this.sent.set("Signalement envoyé, un Admin va l'examiner.");
         },
         error: err => {
           this.sending.set(false);
           const error = toUiError(err);
           if (error.status === 409) {
             this.open.set(false);
-            this.sent.set("Vous avez déjà signalé ce contenu ; un modérateur va l'examiner.");
+            this.sent.set("Vous avez déjà signalé ce contenu ; un Admin va l'examiner.");
             return;
           }
           this.error.set(reportErrorMessage(error));

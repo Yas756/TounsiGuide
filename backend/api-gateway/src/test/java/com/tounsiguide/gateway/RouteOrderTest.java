@@ -167,6 +167,16 @@ class RouteOrderTest {
     }
 
     @Test
+    void notificationsGoToTheCommunityService() throws Exception {
+        assertThat(send("GET", "/api/v1/notifications").body()).isEqualTo("community");
+        assertThat(send("GET", "/api/v1/notifications/unread-count").body()).isEqualTo("community");
+        assertThat(send("POST", "/api/v1/notifications/5/read").body()).isEqualTo("community");
+        assertThat(send("POST", "/api/v1/notifications/read-all").body()).isEqualTo("community");
+        assertThat(LOCATION.paths).isEmpty();
+        assertThat(BUSINESS.paths).isEmpty();
+    }
+
+    @Test
     void businessPagesAreReadableWithoutATokenButChangesNeedOne() throws Exception {
         HttpResponse<String> read = http.send(HttpRequest.newBuilder(
                 URI.create("http://localhost:" + port + "/api/v1/business-pages/3/wall")).GET().build(),
@@ -184,8 +194,10 @@ class RouteOrderTest {
     @Test
     void internalEndpointsAreNotRouted() throws Exception {
         HttpResponse<String> response = send("POST", "/internal/posts/1/changed");
+        HttpResponse<String> precision = send("POST", "/internal/posts/1/precision-requests");
 
         assertThat(response.statusCode()).isEqualTo(404);
+        assertThat(precision.statusCode()).isEqualTo(404);
         assertThat(COMMUNITY.paths).isEmpty();
         assertThat(LOCATION.paths).isEmpty();
         assertThat(BUSINESS.paths).isEmpty();

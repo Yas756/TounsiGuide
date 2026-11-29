@@ -12,12 +12,12 @@ import {
   adminDecision,
   displayText,
   originLabelOf,
-  scoreClass,
   STATUS_LABEL,
 } from '../core/association.model';
 import { ApiComment } from '../core/api-comment.model';
 import { toUiError, UiError } from '../core/api-error.model';
 import { ErrorBannerComponent } from './error-banner.component';
+import { UnresolvedBadgeComponent } from './unresolved-badge.component';
 import { relativeTime } from './format';
 
 /** Which note form is open: a question from the author, or a dispute from a member. */
@@ -28,15 +28,16 @@ interface NoteForm {
 
 /**
  * "Lieu" panel of a post (S2-F03/F04): the confirmed place or "Lieu non confirmé", then every proposal
- * with its score and evidence. The post author confirms, rejects or asks a question about proposals;
- * other members dispute the confirmed place. Visitors only read.
+ * with its evidence. No trust score or weight is ever shown here (Note 2): a place whose trust is too low only gets
+ * the "Non résolu · À vérifier" badge (Note 3). The post author confirms, rejects or asks the suggester for precision
+ * (published as a reply in the discussion, Note 1); other members dispute the confirmed place. Visitors only read.
  * After any action the parent reloads the associations (`changed`), because one action can change several
  * of them (confirming one rejects the previous one).
  */
 @Component({
   selector: 'app-post-places',
   standalone: true,
-  imports: [FormsModule, ErrorBannerComponent],
+  imports: [FormsModule, ErrorBannerComponent, UnresolvedBadgeComponent],
   template: `
     <section class="card places" aria-labelledby="places-title">
       <div class="places-head">
@@ -61,15 +62,13 @@ interface NoteForm {
             <strong>{{ c.location.name }}</strong>@if (c.location.city) {<span class="muted">, {{ c.location.city }}</span>}
             @if (decisionOf(c); as d) {
               <span class="muted small"> · </span><span class="pill pill-admin">{{ decisionLabel[d] }}</span>
-              <span class="muted small places-strength">Solidité des éléments : {{ c.score }} / 100</span>
-            } @else {
-              <span class="muted small"> · confiance {{ c.score }} / 100</span>
             }
+            @if (c.needsVerification) { <app-unresolved-badge /> }
           </p>
         } @else {
           @if (disputed(); as d) {
             <p class="places-lead muted">
-              Lieu contesté : « {{ d.location.name }} » est en cours d'examen. Un modérateur va vérifier les éléments et décider.
+              Lieu contesté : « {{ d.location.name }} » est en cours d'examen. Un administrateur va vérifier les éléments et décider.
             </p>
           } @else {
             <p class="places-lead muted">
@@ -89,16 +88,13 @@ interface NoteForm {
               <li class="place-item" [class.rejected]="a.status === 'REJECTED'">
                 <div class="place-item-head">
                   @if (decisionOf(a); as d) {
-                    <span class="score score-admin" role="img"
-                          [attr.aria-label]="decisionLabel[d] + ' · solidité des éléments ' + a.score + ' sur 100'"
-                          [title]="decisionLabel[d] + ' · solidité des éléments ' + a.score + ' / 100'">✓</span>
-                  } @else {
-                    <span class="score" [class]="scoreClass(a.score)" [attr.aria-label]="'Confiance ' + a.score + ' sur 100'">{{ a.score }}</span>
+                    <span class="score score-admin" role="img" [attr.aria-label]="decisionLabel[d]" [title]="decisionLabel[d]">✓</span>
                   }
                   <div class="review-main">
                     <strong>{{ a.location.name }}</strong>@if (a.location.city) {<span class="muted">, {{ a.location.city }}</span>}
                     <span class="muted small review-meta">{{ originLabelOf(a) }} · {{ ago(a.createdAt) }}</span>
                   </div>
+                  @if (a.needsVerification) { <app-unresolved-badge /> }
                   <span class="status status-{{ a.status.toLowerCase() }}">{{ statusLabel[a.status] }}</span>
                 </div>
 
@@ -106,7 +102,7 @@ interface NoteForm {
                   <ul class="evidence">
                     @for (ev of visibleEvidence(a); track ev.id) {
                       <li [class.oppose]="ev.direction === 'OPPOSE'">
-                        <span class="ev-sign" aria-hidden="true">{{ ev.direction === 'OPPOSE' ? '−' : '+' }}{{ ev.weight }}</span>
+                        <span class="ev-sign" aria-hidden="true">{{ ev.direction === 'OPPOSE' ? '−' : '+' }}</span>
                         <div class="small">
                           <strong>{{ evidenceLabel(ev.type) }}</strong>
                           @if (ev.actorName) { <span class="muted"> · {{ ev.actorName }}</span> }
@@ -139,7 +135,7 @@ interface NoteForm {
                 @if (noteForm()?.associationId === a.id) {
                   <form class="note-form" (ngSubmit)="sendNote(a)">
                     <label class="field">
-                      <span class="label">{{ noteForm()!.action === 'dispute' ? 'Pourquoi ce lieu est-il faux ?' : 'Votre question aux membres' }}</span>
+                      <span class="label">{{ noteForm()!.action === 'dispute' ? 'Pourquoi ce lieu est-il faux ?' : 'Votre question à la personne qui a proposé ce lieu' }}</span>
                       <textarea name="note" rows="2" maxlength="500" required
                                 [placeholder]="noteForm()!.action === 'dispute' ? 'Ex. : la photo montre la terrasse du Café Rome, pas du Café Roma.' : 'Ex. : de quelle succursale parlez-vous ?'"
                                 [ngModel]="note()" (ngModelChange)="note.set($event)"></textarea>
@@ -150,7 +146,7 @@ interface NoteForm {
                       <button type="submit" class="btn btn-small" [class.btn-danger]="noteForm()!.action === 'dispute'"
                               [class.btn-primary]="noteForm()!.action === 'clarify'"
                               [disabled]="!note().trim() || busyId() === a.id">
-                        {{ noteForm()!.action === 'dispute' ? 'Envoyer la contestation' : 'Envoyer la question' }}
+                        {{ noteForm()!.action === 'dispute' ? 'Envoyer la contestation' : 'Envoyer la demande' }}
                       </button>
                     </div>
                   </form>
@@ -193,13 +189,19 @@ export class PostPlacesComponent {
   protected decisionOf(a: Association) {
     return adminDecision(a, this.postAuthorId());
   }
-  protected readonly scoreClass = scoreClass;
   protected readonly ago = relativeTime;
 
-  /** Best first: confirmed, then disputed and proposed by score, rejected last. */
+  /**
+   * Best first: confirmed, then disputed, proposed, rejected last. Inside a status the backend order is kept (it
+   * sorts by trust, which the public view no longer receives), so trusted places come before those to verify.
+   */
   protected readonly sorted = computed(() => {
     const rank = { CONFIRMED: 0, DISPUTED: 1, PROPOSED: 2, REJECTED: 3 } as const;
-    return [...this.associations()].sort((a, b) => rank[a.status] - rank[b.status] || b.score - a.score);
+    return this.associations()
+      .map((a, i) => ({ a, i }))
+      .sort((x, y) => rank[x.a.status] - rank[y.a.status]
+        || Number(!!x.a.needsVerification) - Number(!!y.a.needsVerification) || x.i - y.i)
+      .map(x => x.a);
   });
   protected readonly confirmed = computed(() => this.associations().find(a => a.status === 'CONFIRMED') ?? null);
   protected readonly open = computed(() => this.associations().filter(a => a.status === 'PROPOSED'));
@@ -211,7 +213,7 @@ export class PostPlacesComponent {
     return this.loggedIn() && !this.isAuthor() && !a.forced && (a.status === 'CONFIRMED' || a.status === 'DISPUTED');
   }
 
-  /** Competing claims are system bookkeeping: they are counted in the score, not listed one by one. */
+  /** Competing claims are system bookkeeping: they count in the (hidden) trust, they are not listed one by one. */
   protected visibleEvidence(a: Association): AssociationEvidence[] {
     return (a.evidence ?? []).filter(ev => ev.type !== 'COMPETING_CLAIM');
   }
@@ -251,7 +253,7 @@ export class PostPlacesComponent {
     const request = form.action === 'dispute' ? this.api.dispute(a.id, note) : this.api.clarify(a.id, note);
     const done = form.action === 'dispute'
       ? 'Contestation envoyée. Un administrateur examinera le lieu.'
-      : 'Question publiée dans l’historique de la proposition.';
+      : 'Demande de précision publiée dans la discussion : la personne qui a proposé ce lieu est notifiée et peut y répondre.';
     this.run(a, form.action, request, done);
   }
 

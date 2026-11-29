@@ -50,7 +50,7 @@ describe('ReportButtonComponent', () => {
     fixture.detectChanges();
 
     expect(report).toHaveBeenCalledWith({ targetType: 'POST', targetId: 12, reason: 'SPAM', detail: 'Lien publicitaire' });
-    expect(el(fixture).textContent).toContain("Signalement envoyé, un modérateur va l'examiner.");
+    expect(el(fixture).textContent).toContain("Signalement envoyé, un Admin va l'examiner.");
   });
 
   it('says so when the member already reported it (409)', () => {

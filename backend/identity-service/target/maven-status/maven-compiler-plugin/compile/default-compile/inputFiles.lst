@@ -11,8 +11,10 @@ C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\identity-se
 C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\identity-service\src\main\java\com\tounsiguide\identity\dto\AuthResponse.java
 C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\identity-service\src\main\java\com\tounsiguide\identity\dto\LoginRequest.java
 C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\identity-service\src\main\java\com\tounsiguide\identity\dto\PageResponse.java
+C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\identity-service\src\main\java\com\tounsiguide\identity\dto\PublicUser.java
 C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\identity-service\src\main\java\com\tounsiguide\identity\dto\RefreshRequest.java
 C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\identity-service\src\main\java\com\tounsiguide\identity\dto\RegisterRequest.java
+C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\identity-service\src\main\java\com\tounsiguide\identity\dto\UpdateAvatarRequest.java
 C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\identity-service\src\main\java\com\tounsiguide\identity\dto\UpdateRolesRequest.java
 C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\identity-service\src\main\java\com\tounsiguide\identity\dto\UserResponse.java
 C:\Users\Adam Turki\Desktop\Projet d'integration\TOUNSIguide\backend\identity-service\src\main\java\com\tounsiguide\identity\dto\UserSummary.java

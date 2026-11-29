@@ -71,6 +71,26 @@ public class BusinessPage {
     @Column(name = "verified_at")
     private Instant verifiedAt;
 
+    /** Branding: ids of community-service media (purpose PAGE_LOGO / PAGE_COVER / PAGE_BACKGROUND), null = none. */
+    @Column(name = "logo_media_id", length = 36)
+    private String logoMediaId;
+
+    @Column(name = "cover_media_id", length = 36)
+    private String coverMediaId;
+
+    @Column(name = "background_media_id", length = 36)
+    private String backgroundMediaId;
+
+    /** #RRGGBB, null = the default TounsiGuide colours. */
+    @Column(name = "theme_color", length = 7)
+    private String themeColor;
+
+    @Column(name = "background_color", length = 7)
+    private String backgroundColor;
+
+    @Column(length = 160)
+    private String tagline;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -121,6 +141,41 @@ public class BusinessPage {
         this.email = email;
         this.website = website;
         this.address = address;
+    }
+
+    /** Replaces the whole branding (a null value clears it). */
+    public void updateBranding(String logoMediaId, String coverMediaId, String backgroundMediaId, String themeColor,
+                               String backgroundColor, String tagline) {
+        this.logoMediaId = logoMediaId;
+        this.coverMediaId = coverMediaId;
+        this.backgroundMediaId = backgroundMediaId;
+        this.themeColor = themeColor;
+        this.backgroundColor = backgroundColor;
+        this.tagline = tagline;
+    }
+
+    public String getLogoMediaId() {
+        return logoMediaId;
+    }
+
+    public String getCoverMediaId() {
+        return coverMediaId;
+    }
+
+    public String getBackgroundMediaId() {
+        return backgroundMediaId;
+    }
+
+    public String getThemeColor() {
+        return themeColor;
+    }
+
+    public String getBackgroundColor() {
+        return backgroundColor;
+    }
+
+    public String getTagline() {
+        return tagline;
     }
 
     public Long getId() {

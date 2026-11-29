@@ -92,6 +92,14 @@ public class TopicModule {
         this.decisionReason = reason;
     }
 
+    /** Admin edit (name, slug made from it, description, icon); the status and the decision are unchanged. */
+    public void edit(String slug, String name, String description, String icon) {
+        this.slug = slug;
+        this.name = name;
+        this.description = description;
+        this.icon = icon;
+    }
+
     public boolean isApproved() {
         return status == ModuleStatus.APPROVED;
     }

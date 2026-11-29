@@ -62,7 +62,7 @@ class AssociationScorerTest {
     void weightsComeFromConfigurationWithDefaultsForMissingTypes() {
         // Spring drops '_' from map keys, so both spellings must work.
         AssociationProperties custom = new AssociationProperties(80, 4,
-                Map.of("MEMBERDISPUTE", 5, "text-mention", 1), null);
+                Map.of("MEMBERDISPUTE", 5, "text-mention", 1), null, null);
 
         assertThat(custom.weight(EvidenceType.MEMBER_DISPUTE)).isEqualTo(5);
         assertThat(custom.weight(EvidenceType.TEXT_MENTION)).isEqualTo(1);

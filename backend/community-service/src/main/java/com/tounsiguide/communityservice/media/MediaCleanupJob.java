@@ -5,7 +5,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** Every hour, removes the files uploaded more than 24 hours ago that were never attached to a post or comment. */
+/**
+ * Every hour, removes the files uploaded more than 24 hours ago that were never attached to a post or comment.
+ * Profile pictures and page images (media with a purpose) are never removed.
+ */
 @Component
 public class MediaCleanupJob {
 

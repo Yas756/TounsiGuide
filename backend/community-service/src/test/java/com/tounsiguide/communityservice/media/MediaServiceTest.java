@@ -280,7 +280,7 @@ class MediaServiceTest {
     void cleanupOnlyLooksForUnattachedFilesSoTheMediaOfADeletedPostAreKept() {
         Media ofDeletedPost = uploaded(SARRA, MediaKind.IMAGE);
         mediaService.attachToPost(5L, ids(ofDeletedPost), SARRA);
-        when(mediaRepository.findAllByPostIdIsNullAndCommentIdIsNullAndCreatedAtBefore(any())).thenReturn(List.of());
+        when(mediaRepository.findAllByPostIdIsNullAndCommentIdIsNullAndPurposeIsNullAndCreatedAtBefore(any())).thenReturn(List.of());
 
         assertThat(mediaService.deleteOrphans()).isZero();
 
@@ -291,7 +291,7 @@ class MediaServiceTest {
     @Test
     void cleanupDeletesTheOldUnattachedFiles() {
         Media orphan = uploaded(SARRA, MediaKind.IMAGE);
-        when(mediaRepository.findAllByPostIdIsNullAndCommentIdIsNullAndCreatedAtBefore(any()))
+        when(mediaRepository.findAllByPostIdIsNullAndCommentIdIsNullAndPurposeIsNullAndCreatedAtBefore(any()))
                 .thenReturn(List.of(orphan));
 
         assertThat(mediaService.deleteOrphans()).isEqualTo(1);

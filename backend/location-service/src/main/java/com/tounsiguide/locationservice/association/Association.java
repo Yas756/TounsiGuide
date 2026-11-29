@@ -190,6 +190,18 @@ public class Association {
         decisions.add(new AssociationDecision(this, null, status, actorId, actorRole, reason));
     }
 
+    /**
+     * An administrator settled this place: it is CONFIRMED and was forced, set by an admin, or confirmed by an admin
+     * (VALIDATE). Such a place is never shown as "needs verification", whatever its score.
+     */
+    public boolean isVerifiedByAdmin() {
+        if (status != Status.CONFIRMED) {
+            return false;
+        }
+        return forced || origin == Origin.ADMIN || decisions.stream().anyMatch(d -> d.getToStatus() == Status.CONFIRMED
+                && AssociationDecision.ROLE_ADMIN.equals(d.getActorRole()));
+    }
+
     public Long getId() {
         return id;
     }

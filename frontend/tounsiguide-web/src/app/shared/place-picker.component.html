@@ -35,7 +35,7 @@
                 <div class="place-group">Dans TounsiGuide</div>
                 @for (l of r.directory; track l.id) {
                   <button type="button" role="option" class="place-result" (click)="chooseKnown(l)">
-                    <span class="place-result-name">{{ l.name }}</span>
+                    <span class="place-result-name">{{ l.name }}@if (l.needsVerification) { <app-unresolved-badge /> }</span>
                     <span class="place-result-meta">
                       @if (categoryLabel(l.category); as c) {<span class="place-cat">{{ c }}</span>}
                       @if (details(l); as d) {<span class="muted">{{ d }}</span>}

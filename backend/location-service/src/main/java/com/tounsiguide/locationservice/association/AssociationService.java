@@ -31,6 +31,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -89,20 +90,38 @@ public class AssociationService {
 
     // ------------------------------------------------------------------ public reads
 
-    /** Every association of a post, best score first, with evidence. Empty when the post was deleted. */
+    /** Public view of {@link #listForPost(Long, boolean)}: no trust metrics. */
     @Transactional(readOnly = true)
     public List<AssociationResponse> listForPost(Long postId) {
+        return listForPost(postId, false);
+    }
+
+    /**
+     * Every association of a post, best score first, with evidence. Empty when the post was deleted.
+     * {@code full} (administrators) adds the score, analysis and evidence weights (Note 2).
+     */
+    @Transactional(readOnly = true)
+    public List<AssociationResponse> listForPost(Long postId, boolean full) {
         return repository.findByPostId(postId).stream()
                 .filter(a -> !a.isPostDeleted())
                 .sorted(Comparator.comparingInt(Association::getScore).reversed().thenComparing(Association::getId,
                         Comparator.nullsLast(Comparator.naturalOrder())))
-                .map(mapper::toResponse)
+                .map(a -> mapper.toResponse(a, full, false))
                 .toList();
     }
 
-    /** For the feed: confirmed place and number of open proposals per post, in the order asked. */
+    /** Public view of {@link #summary(List, boolean)}: no score. */
     @Transactional(readOnly = true)
     public Map<String, PostAssociationSummary> summary(List<Long> postIds) {
+        return summary(postIds, false);
+    }
+
+    /**
+     * For the feed: confirmed place and number of open proposals per post, in the order asked. The score is only
+     * included when {@code full} (administrators); {@code needsVerification} is always there.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, PostAssociationSummary> summary(List<Long> postIds, boolean full) {
         List<Long> ids = postIds == null ? List.of() : postIds.stream().filter(Objects::nonNull).distinct().toList();
         if (ids.size() > MAX_SUMMARY_IDS) {
             throw new BadRequestException("At most " + MAX_SUMMARY_IDS + " post ids");
@@ -120,7 +139,8 @@ public class AssociationService {
             PostAssociationSummary.Confirmed confirmed = associations.stream()
                     .filter(a -> a.getStatus() == Status.CONFIRMED)
                     .findFirst()
-                    .map(a -> new PostAssociationSummary.Confirmed(a.getId(), a.getLocation().getId(), a.getScore()))
+                    .map(a -> new PostAssociationSummary.Confirmed(a.getId(), a.getLocation().getId(),
+                            full ? Integer.valueOf(a.getScore()) : null, mapper.needsVerification(a)))
                     .orElse(null);
             int open = (int) associations.stream().filter(a -> a.getStatus() == Status.PROPOSED).count();
             summaries.put(String.valueOf(id), new PostAssociationSummary(confirmed, open));
@@ -185,7 +205,7 @@ public class AssociationService {
                 request.commentId(), request.note(), associations);
         refresh(associations, true);
         repository.saveAll(associations);
-        return new SuggestResult(mapper.toResponse(association), created);
+        return new SuggestResult(view(association, user), created);
     }
 
     public record SuggestResult(AssociationResponse association, boolean created) {
@@ -204,7 +224,7 @@ public class AssociationService {
                 user.id(), user.displayName(), null, null);
         refresh(associations, true);
         repository.saveAll(associations);
-        return mapper.toResponse(association);
+        return view(association, user);
     }
 
     /** The post author rejects a proposed association. */
@@ -215,18 +235,57 @@ public class AssociationService {
         requireStatus(association, Set.of(Status.PROPOSED), "reject");
         association.moveTo(Status.REJECTED, user.id(), ROLE_AUTHOR, "Rejetée par l'auteur", true);
         repository.save(association);
-        return mapper.toResponse(association);
+        return view(association, user);
     }
 
-    /** The post author asks a question about a proposal: logged in the history, no status change. */
+    /**
+     * The post author asks for more precision about a proposal (Note 1). The question is logged in the history (no
+     * status change) and published in the discussion as a reply under the comment the place was suggested in; the
+     * members who suggested the place are notified by the Community Service and can answer in that thread.
+     * The discussion is written first: when the Community Service cannot be reached (503) nothing is saved.
+     */
     @Transactional
     public AssociationResponse clarify(Long id, String note, CurrentUser user) {
         Association association = findOrThrow(id);
         requirePostAuthor(association, user);
         requireStatus(association, Set.of(Status.PROPOSED), "clarify");
+        communityClient.createPrecisionRequest(association.getPostId(), new CommunityClient.PrecisionRequest(
+                user.id(), user.displayName(), suggestionCommentId(association), note,
+                suggesterIds(association, user.id()), association.getLocation().getName()));
         association.moveTo(Status.PROPOSED, user.id(), ROLE_AUTHOR, note, false);
         repository.save(association);
-        return mapper.toResponse(association);
+        return view(association, user);
+    }
+
+    /** The comment the place was suggested in (a member's suggestion first, else a comment naming it), or null. */
+    static Long suggestionCommentId(Association association) {
+        return association.getEvidence().stream()
+                .filter(e -> e.getCommentId() != null && e.getType() == EvidenceType.MEMBER_SUGGESTION)
+                .map(AssociationEvidence::getCommentId)
+                .findFirst()
+                .or(() -> association.getEvidence().stream()
+                        .filter(e -> e.getCommentId() != null && e.getType() == EvidenceType.TEXT_MENTION)
+                        .map(AssociationEvidence::getCommentId)
+                        .findFirst())
+                .orElse(null);
+    }
+
+    /** Members who suggested the place (the creator of a MEMBER association and every member suggestion). */
+    static List<String> suggesterIds(Association association, String postAuthorId) {
+        Set<String> ids = new LinkedHashSet<>();
+        if (association.getOrigin() == Origin.MEMBER && association.getCreatedBy() != null) {
+            ids.add(association.getCreatedBy());
+        }
+        association.getEvidence().stream()
+                .filter(e -> e.getType() == EvidenceType.MEMBER_SUGGESTION && e.getActorId() != null)
+                .forEach(e -> ids.add(e.getActorId()));
+        ids.remove(postAuthorId);
+        return List.copyOf(ids);
+    }
+
+    /** Full view for an administrator, public view for everyone else (Note 2). */
+    private AssociationResponse view(Association association, CurrentUser user) {
+        return mapper.toResponse(association, user != null && user.isAdmin(), false);
     }
 
     /**
@@ -257,7 +316,7 @@ public class AssociationService {
         if (started || systemDispute) {
             events.publishEvent(new AnalysisRequested(association.getPostId(), Trigger.DISPUTED));
         }
-        return mapper.toResponse(association);
+        return view(association, user);
     }
 
     // ------------------------------------------------------------------ admin actions

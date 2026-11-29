@@ -26,7 +26,9 @@ import java.util.stream.Collectors;
 
 /**
  * Topic modules (FR-05, S3-US09, S3-B08): members propose, administrators approve, reject (with a reason) or archive.
- * Only APPROVED modules are listed, have a page and can be chosen on a post.
+ * Administrators also create a module directly (APPROVED), edit it, restore an archived one and permanently delete a
+ * module that is not APPROVED (its posts stay, without module). Only APPROVED modules are listed, have a page and can
+ * be chosen on a post.
  */
 @Service
 public class TopicModuleService {
@@ -185,6 +187,75 @@ public class TopicModuleService {
         return ModuleResponse.from(modules.save(module), 0);
     }
 
+    /**
+     * Admin creation: same body and checks as a proposal, but the module is APPROVED at once (decided by this admin).
+     *
+     * @throws ConflictException 409 when a non-rejected module has the same name or slug
+     */
+    @Transactional
+    public ModuleResponse create(ProposeModuleRequest body, CurrentUser user) {
+        requireAdmin(user);
+        ModuleForm form = clean(body);
+        if (modules.existsByNameIgnoreCaseAndStatusNot(form.name(), ModuleStatus.REJECTED)
+                || modules.existsBySlugAndStatusNot(form.slug(), ModuleStatus.REJECTED)) {
+            throw new ConflictException("Un module porte déjà ce nom (proposé ou approuvé)");
+        }
+        TopicModule module = new TopicModule(form.slug(), form.name(), form.description(), form.icon(), user.id(),
+                user.displayName());
+        module.decide(ModuleStatus.APPROVED, user.id(), user.displayName(), null);
+        return ModuleResponse.from(modules.save(module), 0);
+    }
+
+    /**
+     * Admin edit of the name (the slug follows it), description and icon of a PROPOSED, APPROVED or ARCHIVED module.
+     * The status does not change and the posts keep the module.
+     *
+     * @throws ConflictException 409 for a REJECTED module, or when another non-rejected module has the name or slug
+     */
+    @Transactional
+    public ModuleResponse update(Long id, ProposeModuleRequest body, CurrentUser user) {
+        requireAdmin(user);
+        TopicModule module = find(id);
+        if (module.getStatus() == ModuleStatus.REJECTED) {
+            throw new ConflictException("Un module refusé ne peut pas être modifié");
+        }
+        ModuleForm form = clean(body);
+        if (modules.existsByNameIgnoreCaseAndStatusNotAndIdNot(form.name(), ModuleStatus.REJECTED, id)
+                || modules.existsBySlugAndStatusNotAndIdNot(form.slug(), ModuleStatus.REJECTED, id)) {
+            throw new ConflictException("Un autre module porte déjà ce nom");
+        }
+        module.edit(form.slug(), form.name(), form.description(), form.icon());
+        long count = module.isApproved() ? postCounts().getOrDefault(id, 0L) : 0L;
+        return ModuleResponse.from(modules.save(module), count);
+    }
+
+    /** ARCHIVED → APPROVED (same rule as {@link #approve} for an archived module). 409 for any other status. */
+    @Transactional
+    public ModuleResponse restore(Long id, CurrentUser user) {
+        requireAdmin(user);
+        TopicModule module = find(id);
+        if (module.getStatus() != ModuleStatus.ARCHIVED) {
+            throw new ConflictException("Seul un module archivé peut être restauré");
+        }
+        return approve(id, user);
+    }
+
+    /**
+     * Permanent deletion. Only a module that is not APPROVED (ARCHIVED, REJECTED, or PROPOSED and never approved)
+     * can be deleted; an approved module must be archived first (409). Posts are never deleted: every post that
+     * referenced the module keeps existing with {@code moduleId = null}.
+     */
+    @Transactional
+    public void delete(Long id, CurrentUser user) {
+        requireAdmin(user);
+        TopicModule module = find(id);
+        if (module.getStatus() == ModuleStatus.APPROVED) {
+            throw new ConflictException("Archivez le module avant de le supprimer définitivement");
+        }
+        posts.clearModule(id);
+        modules.delete(module);
+    }
+
     // ------------------------------------------------------------------ helpers
 
     /** "Cafés & Thé à Tunis" → "cafes-the-a-tunis". */
@@ -192,6 +263,20 @@ public class TopicModuleService {
         String ascii = Normalizer.normalize(name, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
         String slug = ascii.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("(^-+|-+$)", "");
         return slug.length() <= MAX_SLUG_LENGTH ? slug : slug.substring(0, MAX_SLUG_LENGTH).replaceAll("-+$", "");
+    }
+
+    /** Name, slug, description and icon of a module form, trimmed (400 when the name has no letter or digit). */
+    private record ModuleForm(String name, String slug, String description, String icon) {
+    }
+
+    private static ModuleForm clean(ProposeModuleRequest body) {
+        String name = body.name().trim().replaceAll("\\s+", " ");
+        String slug = slugify(name);
+        if (slug.isEmpty()) {
+            throw new InvalidParameterException("name", "Le nom doit contenir des lettres ou des chiffres");
+        }
+        String icon = body.icon() == null || body.icon().isBlank() ? null : body.icon().trim();
+        return new ModuleForm(name, slug, body.description().trim(), icon);
     }
 
     private Map<Long, Long> postCounts() {

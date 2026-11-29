@@ -83,7 +83,7 @@ describe('PostDetailPage', () => {
   it('tells the author a restricted post is hidden and closes its discussion', () => {
     const el = render('RESTRICTED');
 
-    expect(el.textContent).toContain('Publication restreinte par un modérateur');
+    expect(el.textContent).toContain('Publication restreinte par un Admin');
     expect(el.textContent).toContain('Publication restreinte : la discussion est fermée.');
     expect(el.querySelector('form.comment-form')).toBeNull();
     expect(el.querySelector('app-report-button button')).toBeNull();

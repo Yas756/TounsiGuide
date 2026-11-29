@@ -63,6 +63,11 @@ public class Media {
     @Column(name = "position", nullable = false)
     private int position;
 
+    /** Null for a photo or video of a post or comment; set for a profile picture or a page image. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "purpose", length = 20)
+    private MediaPurpose purpose;
+
     @NotNull
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -78,6 +83,13 @@ public class Media {
         this.sizeBytes = sizeBytes;
         this.storageKey = storageKey;
         this.ownerId = ownerId;
+    }
+
+    /** A profile picture or page image ({@code purpose} null = same as the constructor above). */
+    public Media(MediaKind type, String contentType, long sizeBytes, String storageKey, String ownerId,
+                 MediaPurpose purpose) {
+        this(type, contentType, sizeBytes, storageKey, ownerId);
+        this.purpose = purpose;
     }
 
     @PrePersist
@@ -138,6 +150,10 @@ public class Media {
         return createdAt;
     }
 
+    public MediaPurpose getPurpose() {
+        return purpose;
+    }
+
     @Override
     public final boolean equals(Object other) {
         if (this == other) {
@@ -180,6 +196,7 @@ public class Media {
                 ", postId=" + postId +
                 ", commentId=" + commentId +
                 ", position=" + position +
+                ", purpose=" + purpose +
                 ", createdAt=" + createdAt +
                 '}';
     }

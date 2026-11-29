@@ -1,3 +1,4 @@
+import { UnresolvedBadgeComponent } from '../../shared/unresolved-badge.component';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LowerCasePipe } from '@angular/common';
@@ -40,7 +41,7 @@ interface Detail {
 @Component({
   selector: 'app-admin-review',
   standalone: true,
-  imports: [FormsModule, RouterLink, ErrorBannerComponent, LowerCasePipe],
+  imports: [FormsModule, RouterLink, ErrorBannerComponent, LowerCasePipe, UnresolvedBadgeComponent],
   templateUrl: './admin-review.page.html',
 })
 export class AdminReviewPage {
@@ -174,7 +175,8 @@ export class AdminReviewPage {
     return EVIDENCE_LABEL[type] ?? type;
   }
 
-  scoreClass(score: number): string {
+  scoreClass(score: number | null | undefined): string {
+    score = score ?? 0;
     return score >= 75 ? 'score-high' : score >= 50 ? 'score-mid' : 'score-low';
   }
 

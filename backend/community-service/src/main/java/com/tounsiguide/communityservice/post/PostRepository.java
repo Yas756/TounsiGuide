@@ -3,6 +3,7 @@ package com.tounsiguide.communityservice.post;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -38,6 +39,14 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 
     /** Restricted posts for the moderators' "restore" list (S3-B07). */
     List<Post> findAllByPublicationStatusOrderByRestrictedAtDesc(PublicationStatus publicationStatus);
+
+    /**
+     * Detaches every post (any status) from a module that is being permanently deleted: the posts stay, without
+     * module. Returns the number of posts changed.
+     */
+    @Modifying
+    @Query("update Post p set p.moduleId = null where p.moduleId = :moduleId")
+    int clearModule(@Param("moduleId") Long moduleId);
 
     List<Post> findAllByIdInAndPublicationStatus(Collection<Long> ids, PublicationStatus publicationStatus);
 }

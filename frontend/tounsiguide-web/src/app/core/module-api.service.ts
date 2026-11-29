@@ -48,4 +48,24 @@ export class ModuleApiService {
   archive(id: number): Observable<TopicModule> {
     return this.http.post<TopicModule>(`${this.url}/${id}/archive`, {});
   }
+
+  /** Admin: a module APPROVED at once. */
+  create(body: ProposeModuleRequest): Observable<TopicModule> {
+    return this.http.post<TopicModule>(`${this.url}/admin`, body);
+  }
+
+  /** Admin: name (the slug follows), description and icon; the status does not change. */
+  update(id: number, body: ProposeModuleRequest): Observable<TopicModule> {
+    return this.http.put<TopicModule>(`${this.url}/${id}`, body);
+  }
+
+  /** Admin: ARCHIVED → APPROVED. */
+  restore(id: number): Observable<TopicModule> {
+    return this.http.post<TopicModule>(`${this.url}/${id}/restore`, {});
+  }
+
+  /** Admin: permanent deletion of a module that is not APPROVED (204); its posts stay, without module. */
+  remove(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.url}/${id}`);
+  }
 }

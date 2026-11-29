@@ -7,12 +7,13 @@ import { BusinessPage, businessErrorMessage } from '../../core/business.model';
 import { toUiError } from '../../core/api-error.model';
 import { Page } from '../../core/page.model';
 import { StarsComponent } from '../../shared/star-rating.component';
+import { AvatarComponent } from '../../shared/avatar.component';
 
 /** S3-F02: public list of verified business pages, with a search on the name. */
 @Component({
   selector: 'app-business-pages-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, StarsComponent],
+  imports: [FormsModule, RouterLink, StarsComponent, AvatarComponent],
   template: `
     <header class="page-head business-list-head">
       <div>
@@ -44,6 +45,7 @@ import { StarsComponent } from '../../shared/star-rating.component';
         @for (b of p.items; track b.id) {
           <li class="card business-page-row">
             <a class="business-page-link" [routerLink]="['/pages', b.id]">
+              <app-avatar [name]="b.name" [src]="b.logoUrl" />
               <strong>{{ b.name }}</strong>
               <span class="status status-confirmed">Page vérifiée</span>
             </a>

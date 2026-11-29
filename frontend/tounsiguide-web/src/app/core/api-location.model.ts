@@ -14,6 +14,8 @@ export interface ApiLocation {
   source: LocationSource;
   aliases: string[];
   createdAt: string;
+  /** Unresolved: the place's trust is below the threshold (Note 3). Older backends leave it out. */
+  needsVerification?: boolean;
 }
 
 /** Body of POST /api/v1/locations (admin). Only `name` is required; coordinates go together. */

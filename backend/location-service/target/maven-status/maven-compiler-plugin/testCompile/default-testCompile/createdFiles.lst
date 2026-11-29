@@ -6,9 +6,11 @@ com\tounsiguide\locationservice\LocationServiceApplicationTests.class
 com\tounsiguide\locationservice\location\LocationServiceTest.class
 com\tounsiguide\locationservice\association\AssociationControllerTest.class
 com\tounsiguide\locationservice\matching\RuleBasedMatchingProviderTest.class
+com\tounsiguide\locationservice\community\PrecisionRequestClientTest.class
 com\tounsiguide\locationservice\contract\LocationContractTest.class
 com\tounsiguide\locationservice\matching\analysis\AnalyzerSelectionTest$Wiring.class
 com\tounsiguide\locationservice\association\AssociationScorerTest.class
+com\tounsiguide\locationservice\location\LocationVerificationTest.class
 com\tounsiguide\locationservice\matching\analysis\GuardedAssociationAnalyzerTest$1.class
 com\tounsiguide\locationservice\matching\analysis\AnalyzerSelectionTest.class
 com\tounsiguide\locationservice\common\security\InternalTokenFilterTest.class

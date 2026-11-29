@@ -108,7 +108,7 @@ public class WallService {
     @Transactional
     public WallVisibilityResponse hide(Long pageId, Long postId, String reason, CurrentUser user) {
         BusinessPage page = access.activePage(pageId);
-        access.requireMember(pageId, user, "Seuls les membres de cette page peuvent gérer son mur");
+        access.requireMember(pageId, user, "Seuls les représentants de la page peuvent gérer son mur");
         if (!locationClient.confirmedPostIds(page.getLocationId()).contains(postId)) {
             throw new EntityNotFoundException("Cette publication n'est pas sur le mur de la page");
         }
@@ -128,7 +128,7 @@ public class WallService {
     @Transactional
     public WallVisibilityResponse unhide(Long pageId, Long postId, CurrentUser user) {
         access.activePage(pageId);
-        access.requireMember(pageId, user, "Seuls les membres de cette page peuvent gérer son mur");
+        access.requireMember(pageId, user, "Seuls les représentants de la page peuvent gérer son mur");
         WallVisibilityOverride override = overrides.findByPageIdAndPostId(pageId, postId)
                 .filter(WallVisibilityOverride::isHidden)
                 .orElseThrow(() -> new ConflictException("Cette publication n'est pas masquée sur ce mur"));
@@ -141,12 +141,23 @@ public class WallService {
     /** Hide/unhide history of the wall, newest first: page members and administrators. */
     @Transactional(readOnly = true)
     public PageResponse<AuditEntryResponse> history(Long pageId, CurrentUser user, int page, int size) {
+        return history(pageId, user, page, size, false);
+    }
+
+    /**
+     * Same; with {@code all = true} every action on the page is listed (approval, information and branding
+     * changes, hide/unhide), for the representative dashboard.
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<AuditEntryResponse> history(Long pageId, CurrentUser user, int page, int size, boolean all) {
         access.activePage(pageId);
         if (!user.isAdmin() && !access.isMember(pageId, user)) {
-            throw new ForbiddenException("Historique réservé aux membres de la page et aux administrateurs");
+            throw new ForbiddenException("Historique réservé aux représentants de la page et aux administrateurs");
         }
-        return PageResponse.of(auditEntries.findAllByPageIdAndActionIn(pageId, WALL_ACTIONS,
-                Paging.of(page, size, Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")))),
+        var paging = Paging.of(page, size, Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
+        return PageResponse.of(all
+                        ? auditEntries.findAllByPageId(pageId, paging)
+                        : auditEntries.findAllByPageIdAndActionIn(pageId, WALL_ACTIONS, paging),
                 AuditEntryResponse::from);
     }
 }

@@ -48,7 +48,8 @@ class RestrictedVisibilityTest {
     @BeforeEach
     void setUp() {
         postService = new PostService(postRepository, locationClient, changeNotifier, mediaService, null);
-        commentService = new CommentService(commentRepository, postRepository, changeNotifier, mediaService);
+        commentService = new CommentService(commentRepository, postRepository, changeNotifier, mediaService,
+                org.mockito.Mockito.mock(com.tounsiguide.communityservice.notification.NotificationService.class));
         post = new Post("Bon café", "author-1", "Sarra", 14L);
         setField(post, "id", 12L);
         lenient().when(postRepository.findById(12L)).thenReturn(Optional.of(post));

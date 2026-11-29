@@ -13,7 +13,7 @@ public final class ModuleDtos {
     private ModuleDtos() {
     }
 
-    /** Body of POST /api/v1/modules. */
+    /** Body of POST /api/v1/modules (member proposal), POST /api/v1/modules/admin (admin creation) and PUT /api/v1/modules/{id} (admin edit). */
     public record ProposeModuleRequest(
             @NotBlank(message = "Le nom est obligatoire")
             @Size(min = 3, max = 60, message = "Entre 3 et 60 caractères")

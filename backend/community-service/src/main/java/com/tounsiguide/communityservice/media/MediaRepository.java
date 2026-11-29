@@ -26,5 +26,6 @@ public interface MediaRepository extends JpaRepository<Media, String> {
             + " or m.commentId in (select c.id from Comment c where c.post.publicationStatus = :status))")
     boolean existsByIdAndPostStatus(@Param("mediaId") String mediaId, @Param("status") PublicationStatus status);
 
-    List<Media> findAllByPostIdIsNullAndCommentIdIsNullAndCreatedAtBefore(Instant before);
+    /** Unattached photos and videos of posts/comments; profile pictures and page images (purpose set) are left out. */
+    List<Media> findAllByPostIdIsNullAndCommentIdIsNullAndPurposeIsNullAndCreatedAtBefore(Instant before);
 }

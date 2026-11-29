@@ -55,6 +55,37 @@ public interface AssociationRepository extends JpaRepository<Association, Long> 
             """)
     Page<Long> findConfirmedPostIds(@Param("locationId") Long locationId, Pageable pageable);
 
+    /** Locations (among {@code locationIds}) with at least one live association: not rejected, post not deleted. */
+    @Query("""
+            select distinct a.location.id from Association a
+            where a.location.id in :locationIds
+              and a.status <> com.tounsiguide.locationservice.association.Status.REJECTED
+              and a.postDeleted = false
+            """)
+    List<Long> findLocationIdsWithLiveAssociations(@Param("locationIds") Collection<Long> locationIds);
+
+    /**
+     * Locations (among {@code locationIds}) with at least one trusted live association: its score reaches the
+     * unresolved threshold, or an administrator settled it (CONFIRMED and forced, set by an admin, or validated by an
+     * admin). Same rule as {@link Association#isVerifiedByAdmin()} and AssociationMapper.needsVerification (Note 3).
+     */
+    @Query("""
+            select distinct a.location.id from Association a
+            where a.location.id in :locationIds
+              and a.status <> com.tounsiguide.locationservice.association.Status.REJECTED
+              and a.postDeleted = false
+              and (a.score >= :threshold
+                   or (a.status = com.tounsiguide.locationservice.association.Status.CONFIRMED
+                       and (a.forced = true
+                            or a.origin = com.tounsiguide.locationservice.association.Origin.ADMIN
+                            or exists (select d.id from AssociationDecision d
+                                       where d.association = a
+                                         and d.toStatus = com.tounsiguide.locationservice.association.Status.CONFIRMED
+                                         and d.actorRole = 'ADMIN'))))
+            """)
+    List<Long> findTrustedLocationIds(@Param("locationIds") Collection<Long> locationIds,
+                                      @Param("threshold") int threshold);
+
     /** History signal: past decided associations of the same author or of the same Locations, on other posts. */
     @Query("""
             select a from Association a

@@ -8,7 +8,8 @@ import { LocationApiService } from '../../core/location-api.service';
 import { AssociationApiService } from '../../core/association-api.service';
 import { Association, associationErrorMessage, STATUS_LABEL } from '../../core/association.model';
 import { ApiPost, COMMENT_MAX_LENGTH, PostRequest } from '../../core/api-post.model';
-import { ApiComment } from '../../core/api-comment.model';
+import { ApiComment, COMMENT_KIND_LABEL } from '../../core/api-comment.model';
+import { ActivatedRoute } from '@angular/router';
 import { ApiLocation } from '../../core/api-location.model';
 import { toUiError, UiError } from '../../core/api-error.model';
 import { PostFormComponent } from '../../shared/post-form.component';
@@ -104,7 +105,7 @@ export class PostDetailPage {
 
   /** Soft-deleted post (only an administrator can still read it): read-only, the discussion is closed. */
   readonly isDeleted = computed(() => this.post()?.publicationStatus === 'DELETED');
-  /** Restricted by a moderator: only the author and administrators get here; the discussion is closed. */
+  /** Restricted by an Admin: only the author and administrators get here; the discussion is closed. */
   readonly isRestricted = computed(() => this.post()?.publicationStatus === 'RESTRICTED');
 
   readonly isAuthor = computed(() => {
@@ -128,9 +129,88 @@ export class PostDetailPage {
     return byComment;
   });
 
-  readonly sortedComments = computed(() =>
-    [...this.comments()].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt)),
-  );
+  /**
+   * Comments in thread order (Note 1): each top-level comment, then every reply under it (replies of replies too),
+   * oldest first. Replies are indented; a reply whose parent is not visible is shown at the top level.
+   */
+  readonly sortedComments = computed(() => {
+    const byDate = [...this.comments()].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+    const ids = new Set(byDate.map(c => c.id));
+    const children = new Map<number, ApiComment[]>();
+    const roots: ApiComment[] = [];
+    for (const c of byDate) {
+      if (c.parentId && ids.has(c.parentId) && c.parentId !== c.id) {
+        children.set(c.parentId, [...(children.get(c.parentId) ?? []), c]);
+      } else {
+        roots.push(c);
+      }
+    }
+    const ordered: ApiComment[] = [];
+    const visit = (c: ApiComment, seen: Set<number>) => {
+      if (seen.has(c.id)) return;
+      seen.add(c.id);
+      ordered.push(c);
+      for (const child of children.get(c.id) ?? []) visit(child, seen);
+    };
+    const seen = new Set<number>();
+    roots.forEach(r => visit(r, seen));
+    return ordered;
+  });
+
+  // Replies (Note 1)
+  readonly replyingTo = signal<number | null>(null);
+  readonly replyText = signal('');
+  readonly sendingReply = signal(false);
+  readonly replyError = signal<UiError | null>(null);
+  /** Comment opened from a notification (#comment-12): scrolled to and highlighted. */
+  readonly highlightedCommentId = signal<number | null>(null);
+  private readonly route = inject(ActivatedRoute, { optional: true });
+
+  kindLabel(c: ApiComment): string | null {
+    return c.kind ? COMMENT_KIND_LABEL[c.kind] : null;
+  }
+
+  /** Name of the author of the comment this one replies to. */
+  parentAuthor(c: ApiComment): string | null {
+    if (!c.parentId) return null;
+    return this.comments().find(x => x.id === c.parentId)?.authorName ?? null;
+  }
+
+  startReply(c: ApiComment): void {
+    this.replyingTo.set(c.id);
+    this.replyText.set('');
+    this.replyError.set(null);
+  }
+
+  sendReply(parent: ApiComment): void {
+    const content = this.replyText().trim();
+    if (!content || content.length > this.commentMax || this.sendingReply()) return;
+    this.sendingReply.set(true);
+    this.replyError.set(null);
+    this.commentApi.create(this.postId(), { content, parentId: parent.id }).subscribe({
+      next: created => {
+        this.comments.update(list => [...list, created]);
+        this.replyingTo.set(null);
+        this.replyText.set('');
+        this.sendingReply.set(false);
+        this.refreshAssociations();
+      },
+      error: err => {
+        this.replyError.set(toUiError(err));
+        this.sendingReply.set(false);
+      },
+    });
+  }
+
+  /** After the comments load: scroll to the comment named in the URL fragment (link from a notification). */
+  private scrollToFragment(): void {
+    const fragment = this.route?.snapshot?.fragment;
+    const match = fragment ? /^comment-(\d+)$/.exec(fragment) : null;
+    if (!match) return;
+    const id = Number(match[1]);
+    this.highlightedCommentId.set(id);
+    setTimeout(() => document.getElementById('comment-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  }
 
   readonly fullDate = fullDate;
   readonly relativeTime = relativeTime;
@@ -223,6 +303,7 @@ export class PostDetailPage {
       next: c => {
         this.comments.set(c);
         this.loadCommentLikes();
+        this.scrollToFragment();
       },
       error: err => this.commentsError.set(toUiError(err)),
     });

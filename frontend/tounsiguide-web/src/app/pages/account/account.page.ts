@@ -6,12 +6,19 @@ import { toUiError, UiError } from '../../core/api-error.model';
 import { ErrorBannerComponent } from '../../shared/error-banner.component';
 import { AvatarComponent } from '../../shared/avatar.component';
 import { fullDate } from '../../shared/format';
+import { BusinessApiService } from '../../core/business-api.service';
+import { BusinessPage, businessErrorMessage } from '../../core/business.model';
+import { MyPageCardComponent } from '../../shared/my-page-card.component';
 
 
 @Component({
   selector: 'app-account-page',
   standalone: true,
-  imports: [RouterLink, ErrorBannerComponent, AvatarComponent],
+  imports: [RouterLink, ErrorBannerComponent, AvatarComponent, MyPageCardComponent],
+  styles: [`
+    .account-avatar { display: grid; justify-items: center; gap: .3rem; flex: none; }
+    .account-my-pages { margin-bottom: 1rem; }
+  `],
   template: `
     <section class="account-hero">
       <div>
@@ -29,7 +36,10 @@ import { fullDate } from '../../shared/format';
         <main>
           <section class="card account-profile-card">
             <div class="account-profile-head">
-              <app-avatar [name]="u.displayName" />
+              <div class="account-avatar">
+                <app-avatar [name]="u.displayName" [userId]="u.id" size="xl" />
+                <a class="link small" routerLink="/settings">Changer la photo</a>
+              </div>
               <div>
                 <h2>{{ u.displayName }}</h2>
                 <p class="muted">{{ u.email }}</p>
@@ -43,6 +53,24 @@ import { fullDate } from '../../shared/format';
               <strong>{{ since() }}</strong>
             </div>
           </section>
+
+          @if (myPages().length || auth.hasRole('BUSINESS_REP')) {
+            <section class="account-my-pages" aria-labelledby="my-pages-title">
+              <div class="section-heading">
+                <div>
+                  <p class="eyebrow">Représentant</p>
+                  <h2 id="my-pages-title">Mes pages</h2>
+                </div>
+                <a class="link" routerLink="/my-pages">Tableau de bord →</a>
+              </div>
+              @if (myPagesError(); as m) { <p class="field-error">{{ m }}</p> }
+              @for (p of myPages(); track p.id) {
+                <app-my-page-card [page]="p" />
+              } @empty {
+                @if (!myPagesError()) { <p class="card muted small">Aucune page active pour le moment.</p> }
+              }
+            </section>
+          }
 
           <section class="account-actions-grid" aria-label="Raccourcis du compte">
             <a class="account-action-card" routerLink="/create-post">
@@ -107,6 +135,11 @@ export class AccountPage implements OnInit {
     return created ? fullDate(created) : '—';
   });
 
+  private readonly business = inject(BusinessApiService);
+  /** Pages the user is a member of (« Mes pages »), empty for most members. */
+  readonly myPages = signal<BusinessPage[]>([]);
+  readonly myPagesError = signal<string | null>(null);
+
   ngOnInit(): void {
     this.reload();
   }
@@ -114,6 +147,12 @@ export class AccountPage implements OnInit {
   reload(): void {
     this.error.set(null);
     this.auth.loadProfile().subscribe({ error: err => this.error.set(toUiError(err)) });
+    this.myPagesError.set(null);
+    this.business.mine().subscribe({
+      next: pages => this.myPages.set(pages),
+      // Only worth a message for a representative; for anyone else the section simply stays hidden.
+      error: err => this.myPagesError.set(this.auth.hasRole('BUSINESS_REP') ? businessErrorMessage(toUiError(err)) : null),
+    });
   }
 
   label(role: string): string {

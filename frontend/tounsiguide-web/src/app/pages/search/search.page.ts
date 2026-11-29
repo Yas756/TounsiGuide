@@ -1,3 +1,4 @@
+import { UnresolvedBadgeComponent } from '../../shared/unresolved-badge.component';
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -9,6 +10,7 @@ import { BusinessPage } from '../../core/business.model';
 import { LocationApiService } from '../../core/location-api.service';
 import { PostApiService } from '../../core/post-api.service';
 import { relativeTime } from '../../shared/format';
+import { AvatarComponent } from '../../shared/avatar.component';
 
 /** One group of results; `failed` when its service did not answer (the other groups are still shown). */
 interface Group<T> {
@@ -34,7 +36,7 @@ const MIN_LENGTH = 2;
 @Component({
   selector: 'app-search-page',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, UnresolvedBadgeComponent, AvatarComponent],
   template: `
     <header class="page-head">
       <p class="eyebrow">Recherche</p>
@@ -66,6 +68,7 @@ const MIN_LENGTH = 2;
             @for (l of r.locations.items; track l.id) {
               <li class="card">
                 <strong>{{ l.name }}</strong>
+                @if (l.needsVerification) { <app-unresolved-badge /> }
                 <div class="muted small">
                   @if (category(l.category); as c) { <span class="place-cat">{{ c }}</span> · }
                   {{ details(l) }}
@@ -86,6 +89,7 @@ const MIN_LENGTH = 2;
           <ul class="search-list">
             @for (b of r.pages.items; track b.id) {
               <li class="card">
+                <app-avatar [name]="b.name" [src]="b.logoUrl" size="sm" />
                 <a class="search-hit-title" [routerLink]="['/pages', b.id]">{{ b.name }}</a>
                 <span class="status status-confirmed">Page vérifiée</span>
                 @if (b.location; as loc) { <div class="muted small">{{ loc.city || loc.address }}</div> }
@@ -101,6 +105,7 @@ const MIN_LENGTH = 2;
           <ul class="search-list">
             @for (p of r.posts.items; track p.id) {
               <li class="card">
+                <app-avatar [name]="p.authorName" [userId]="p.authorId" size="sm" />
                 <a class="search-hit-title" [routerLink]="['/posts', p.id]">{{ p.authorName }}</a>
                 <span class="muted small"> · {{ ago(p.createdAt) }}</span>
                 <p class="search-hit-text">{{ p.content }}</p>

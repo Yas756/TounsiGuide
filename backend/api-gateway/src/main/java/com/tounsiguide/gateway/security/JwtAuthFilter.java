@@ -41,6 +41,7 @@ import java.util.Set;
  *       the services refuse any request without it, so they can only be reached through the Gateway.</li>
  *   <li>/api/v1/auth/**, CORS preflight and /actuator/** need no token.</li>
  *   <li>Reading (GET/HEAD on /api/v1/**) is public, except account data (/api/v1/users/**, /api/v1/admin/**).
+ *       /api/v1/users/public (names and pictures only) is public too.
  *       A token that is sent must still be valid.</li>
  *   <li>Everything else needs a valid token, otherwise the answer is 401.</li>
  * </ul>
@@ -133,8 +134,14 @@ public class JwtAuthFilter extends OncePerRequestFilter implements Ordered {
         return token.isEmpty() ? null : token;
     }
 
+    /** Public names and profile pictures (no e-mail, no roles), shown next to posts even to visitors. */
+    static final String PUBLIC_PROFILES_PATH = "/api/v1/users/public";
+
     private static boolean isPublicRead(String method, String path) {
         boolean safeMethod = "GET".equalsIgnoreCase(method) || "HEAD".equalsIgnoreCase(method);
+        if (safeMethod && PUBLIC_PROFILES_PATH.equals(path)) {
+            return true;
+        }
         // Account data is never public, even for reading.
         boolean accountData = path.startsWith("/api/v1/users/") || path.startsWith("/api/v1/admin/");
         return safeMethod && path.startsWith("/api/v1/") && !accountData;

@@ -183,7 +183,7 @@ test('8. The administrator restricts the post: gone from feed, module and wall; 
 
   const a = await loginAs(browser, ACCOUNTS.author);
   await a.goto(`/posts/${postId}`);
-  await expect(a.getByText('Publication restreinte par un modérateur')).toBeVisible();
+  await expect(a.getByText('Publication restreinte par un Admin')).toBeVisible();
 
   // « Contenus restreints » → « Rétablir » undoes it.
   await admin.getByRole('button', { name: 'Contenus restreints' }).click();

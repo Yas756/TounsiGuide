@@ -14,6 +14,8 @@ export interface AuthUser {
   displayName: string;
   roles: Role[];
   createdAt: string;
+  /** Path of the profile picture on the Gateway (/api/v1/media/{id}/file), null without picture. Older backends leave it out. */
+  avatarUrl?: string | null;
 }
 
 export interface LoginRequest {
@@ -35,4 +37,11 @@ export interface AuthResponse {
   /** Access token lifetime in seconds (900 = 15 min). */
   expiresIn: number;
   user: AuthUser;
+}
+
+/** GET /api/v1/users/public?ids=… : what anyone may see of an account (never the e-mail or the roles). */
+export interface PublicUser {
+  id: string;
+  displayName: string;
+  avatarUrl: string | null;
 }

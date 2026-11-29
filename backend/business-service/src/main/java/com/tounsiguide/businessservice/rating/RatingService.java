@@ -39,7 +39,7 @@ public class RatingService {
     public RatingSummary rate(Long pageId, int stars, CurrentUser user) {
         access.activePage(pageId);
         if (access.isMember(pageId, user)) {
-            throw new ForbiddenException("Les membres d'une page ne peuvent pas la noter");
+            throw new ForbiddenException("Les représentants d'une page ne peuvent pas la noter");
         }
         ratings.findByPageIdAndUserId(pageId, user.id()).ifPresentOrElse(
                 r -> r.change(stars, user.displayName()),

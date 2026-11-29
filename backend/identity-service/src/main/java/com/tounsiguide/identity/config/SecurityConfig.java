@@ -3,6 +3,7 @@ package com.tounsiguide.identity.config;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -35,6 +36,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        // Nom et photo de profil (jamais l'e-mail ni les rôles) : affichés aussi aux visiteurs.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/users/public").permitAll()
                         // Appels entre services : protégés par InternalTokenFilter (X-Internal-Token), pas par un JWT.
                         .requestMatchers("/internal/**").permitAll()
                         .anyRequest().authenticated())

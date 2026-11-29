@@ -4,6 +4,7 @@ import com.tounsiguide.communityservice.common.security.CurrentUser;
 import com.tounsiguide.communityservice.common.security.ForbiddenException;
 import com.tounsiguide.communityservice.location.PostChangeNotifier;
 import com.tounsiguide.communityservice.media.MediaService;
+import com.tounsiguide.communityservice.notification.NotificationService;
 import com.tounsiguide.communityservice.post.Post;
 import com.tounsiguide.communityservice.post.PostRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -44,6 +45,9 @@ class CommentServiceTest {
 
     @Mock
     private MediaService mediaService;
+
+    @Mock
+    private NotificationService notificationService;
 
     @InjectMocks
     private CommentService commentService;

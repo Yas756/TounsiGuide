@@ -26,16 +26,62 @@ public class AssociationMapper {
     };
 
     private final JsonMapper jsonMapper;
+    private final AssociationProperties properties;
 
-    public AssociationMapper(JsonMapper jsonMapper) {
+    public AssociationMapper(JsonMapper jsonMapper, AssociationProperties properties) {
         this.jsonMapper = jsonMapper;
+        this.properties = properties;
     }
 
+    /** Full view with the trust metrics: for administrators only. */
     public AssociationResponse toResponse(Association association) {
         return toResponse(association, false);
     }
 
-    /** With {@code withHistory}, the decision history is included (single association view). */
+    /**
+     * Public and member view (Note 2): no score, no analysis scores, no evidence weights. Only
+     * {@code needsVerification} tells that the place is not trusted enough yet.
+     */
+    public AssociationResponse toPublicResponse(Association association) {
+        Location location = association.getLocation();
+        return new AssociationResponse(
+                association.getId(),
+                association.getPostId(),
+                new AssociationResponse.LocationRef(location.getId(), location.getName(), location.getCity()),
+                association.getOrigin(),
+                association.getStatus(),
+                null,
+                association.isForced(),
+                null,
+                association.getEvidence().stream().map(e -> toEvidence(e, false)).toList(),
+                association.getCreatedBy(),
+                association.getCreatedAt(),
+                association.getDecidedBy(),
+                association.getDecidedAt(),
+                association.getDecisionReason(),
+                association.isPostDeleted(),
+                association.getPostDeletedAt(),
+                null,
+                needsVerification(association)
+        );
+    }
+
+    /** Full view, or the public one when {@code full} is false. */
+    public AssociationResponse toResponse(Association association, boolean full, boolean withHistory) {
+        return full ? toResponse(association, withHistory) : toPublicResponse(association);
+    }
+
+    /**
+     * Note 3: a place whose score is below the unresolved threshold is shown as "Unresolved · Needs verification",
+     * unless an administrator settled it. Rejected associations are never flagged.
+     */
+    public boolean needsVerification(Association association) {
+        return association.getStatus() != Status.REJECTED
+                && !association.isVerifiedByAdmin()
+                && properties.belowUnresolvedThreshold(association.getScore());
+    }
+
+    /** With {@code withHistory}, the decision history is included (single association view). Administrators only. */
     public AssociationResponse toResponse(Association association, boolean withHistory) {
         Location location = association.getLocation();
         return new AssociationResponse(
@@ -47,7 +93,7 @@ public class AssociationMapper {
                 association.getScore(),
                 association.isForced(),
                 readAnalysis(association.getAnalysis()),
-                association.getEvidence().stream().map(AssociationMapper::toEvidence).toList(),
+                association.getEvidence().stream().map(e -> toEvidence(e, true)).toList(),
                 association.getCreatedBy(),
                 association.getCreatedAt(),
                 association.getDecidedBy(),
@@ -55,7 +101,8 @@ public class AssociationMapper {
                 association.getDecisionReason(),
                 association.isPostDeleted(),
                 association.getPostDeletedAt(),
-                withHistory ? toHistory(association) : null
+                withHistory ? toHistory(association) : null,
+                needsVerification(association)
         );
     }
 
@@ -66,9 +113,9 @@ public class AssociationMapper {
                 .toList();
     }
 
-    private static AssociationResponse.EvidenceResponse toEvidence(AssociationEvidence evidence) {
+    private static AssociationResponse.EvidenceResponse toEvidence(AssociationEvidence evidence, boolean withWeight) {
         return new AssociationResponse.EvidenceResponse(evidence.getId(), evidence.getType(), evidence.getDirection(),
-                evidence.getWeight(), evidence.getActorId(), evidence.getActorName(), evidence.getCommentId(),
+                withWeight ? Integer.valueOf(evidence.getWeight()) : null, evidence.getActorId(), evidence.getActorName(), evidence.getCommentId(),
                 evidence.getNote(), evidence.getCreatedAt());
     }
 

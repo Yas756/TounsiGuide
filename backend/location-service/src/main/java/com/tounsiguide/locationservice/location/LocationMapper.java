@@ -7,6 +7,11 @@ import org.springframework.stereotype.Component;
 public class LocationMapper {
 
     public LocationResponse toResponse(Location location) {
+        return toResponse(location, false);
+    }
+
+    /** @param needsVerification see {@link LocationResponse#needsVerification()} */
+    public LocationResponse toResponse(Location location, boolean needsVerification) {
         return new LocationResponse(
                 location.getId(),
                 location.getName(),
@@ -17,7 +22,8 @@ public class LocationMapper {
                 location.getCategory(),
                 location.getSource(),
                 location.getAliases().stream().map(LocationAlias::getAlias).toList(),
-                location.getCreatedAt()
+                location.getCreatedAt(),
+                needsVerification
         );
     }
 }

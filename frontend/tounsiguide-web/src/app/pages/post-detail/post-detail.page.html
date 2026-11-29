@@ -17,7 +17,7 @@
     }
     @if (isRestricted()) {
       <div class="banner banner-error" role="status">
-        Publication restreinte par un modérateur : elle n'apparaît plus dans le fil ni sur les murs des pages.
+        Publication restreinte par un Admin : elle n'apparaît plus dans le fil ni sur les murs des pages.
         Seuls son auteur et les administrateurs la voient encore.
       </div>
     }
@@ -26,7 +26,7 @@
         <article class="card post post-detail" aria-labelledby="post-detail-title">
           <header class="post-detail-head">
             <div class="post-head">
-              <app-avatar [name]="p.authorName" />
+              <app-avatar [name]="p.authorName" [userId]="p.authorId" />
               <div class="post-author">
                 <strong>{{ p.authorName }}</strong>
                 <span class="muted small">{{ fullDate(p.createdAt) }}@if (wasEdited(p.createdAt, p.updatedAt)) { · modifié {{ relativeTime(p.updatedAt) }} }</span>
@@ -104,13 +104,17 @@
 
           <ul class="comment-list">
             @for (c of sortedComments(); track c.id) {
-              <li class="comment" [id]="'comment-' + c.id">
-                <app-avatar [name]="c.authorName" />
+              <li class="comment" [id]="'comment-' + c.id" [class.comment-reply]="!!c.parentId"
+                  [class.comment-precision]="c.kind === 'PRECISION_REQUEST' || c.kind === 'PRECISION_RESPONSE'"
+                  [class.comment-target]="highlightedCommentId() === c.id">
+                <app-avatar [name]="c.authorName" [userId]="c.authorId" />
                 <div class="comment-body">
                   <div>
                     <strong>{{ c.authorName }}</strong>
                     <span class="muted small" [title]="fullDate(c.createdAt)"> · {{ relativeTime(c.createdAt) }}</span>
                     @if (wasEdited(c.createdAt, c.updatedAt)) { <span class="muted small"> · modifié</span> }
+                    @if (kindLabel(c); as k) { <span class="pill pill-admin comment-kind">{{ k }}</span> }
+                    @if (parentAuthor(c); as to) { <span class="muted small comment-reply-to"> · en réponse à {{ to }}</span> }
                   </div>
                   @if (editingCommentId() === c.id) {
                     <textarea rows="2" [attr.maxlength]="commentMax" [ngModel]="editedComment()" (ngModelChange)="editedComment.set($event)"
@@ -123,7 +127,7 @@
                     </div>
                   } @else {
                     @if (c.publicationStatus === 'RESTRICTED') {
-                      <p class="pill pill-deleted comment-restricted">Commentaire restreint par un modérateur : visible seulement par vous et les administrateurs.</p>
+                      <p class="pill pill-deleted comment-restricted">Commentaire restreint par un Admin : visible seulement par vous et les Admins.</p>
                     }
                     <p>{{ c.content }}</p>
                     <app-media-gallery [media]="c.media" [compact]="true" />
@@ -143,12 +147,35 @@
                         <app-report-button targetType="COMMENT" [targetId]="c.id" [authorId]="c.authorId" />
                       </div>
                     }
+                    @if (auth.isLoggedIn() && !isDeleted() && !isRestricted() && c.publicationStatus !== 'RESTRICTED') {
+                      <div class="actions actions-small">
+                        <button type="button" class="btn-text" (click)="startReply(c)">
+                          {{ c.kind === 'PRECISION_REQUEST' && !auth.isOwner(c.authorId) ? 'Répondre à la demande' : 'Répondre' }}
+                        </button>
+                      </div>
+                    }
                     @if (auth.isOwner(c.authorId) && !isDeleted() && !isRestricted()) {
                       <div class="actions actions-small">
                         <button type="button" class="btn-text" (click)="startEditComment(c)">Modifier</button>
                         <button type="button" class="btn-text danger" (click)="deleteComment(c)"
                                 [disabled]="busyCommentId() === c.id">Supprimer</button>
                       </div>
+                    }
+                    @if (replyingTo() === c.id) {
+                      <form class="reply-form" (ngSubmit)="sendReply(c)">
+                        <label class="field">
+                          <span class="label">Votre réponse à {{ c.authorName }}</span>
+                          <textarea name="reply" rows="2" [attr.maxlength]="commentMax" [ngModel]="replyText()"
+                                    (ngModelChange)="replyText.set($event)"></textarea>
+                        </label>
+                        @if (replyError(); as e) { <app-error-banner [error]="e" /> }
+                        <div class="form-actions">
+                          <button type="button" class="btn btn-ghost btn-small" (click)="replyingTo.set(null)">Annuler</button>
+                          <button type="submit" class="btn btn-primary btn-small" [disabled]="!replyText().trim() || sendingReply()">
+                            {{ sendingReply() ? 'Envoi…' : 'Publier la réponse' }}
+                          </button>
+                        </div>
+                      </form>
                     }
                   }
                 </div>
@@ -224,7 +251,7 @@
           [isAuthor]="isAuthor()"
           [postAuthorId]="post()?.authorId ?? null"
           [loggedIn]="auth.isLoggedIn()"
-          (changed)="loadAssociations(true)"
+          (changed)="loadAssociations(true); reloadComments()"
           (retry)="loadAssociations()" />
         @if (confirmedLocationId(); as locationId) {
           <app-official-page-link [locationId]="locationId" />

@@ -756,3 +756,23 @@ button.feed-filter { border: 0; background: transparent; font: inherit; cursor: 
 .star-pick.on { color: #e0a106; }
 .star-pick:focus-visible { outline: 2px solid var(--brand); border-radius: 4px; }
 .page-rating-line { margin: .2rem 0; display: flex; align-items: center; gap: .35rem; }
+
+/* Profile pictures (app-avatar): the picture fills the circle; initials stay the fallback. md = the .avatar default. */
+.avatar { overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar.avatar-sm { width: 28px; height: 28px; font-size: .68rem; }
+.avatar.avatar-lg { width: 56px; height: 56px; font-size: 1.05rem; }
+.avatar.avatar-xl { width: 96px; height: 96px; font-size: 1.6rem; border-width: 2px; }
+.session-name { display: inline-flex; align-items: center; gap: .45rem; }
+
+/* Note 3: low-trust place badge (no number). */
+.status-unresolved { border-color: #b26a00; color: #8a5200; background: #fff6e5; }
+
+/* Note 1: comment threads (replies indented), precision requests, comment opened from a notification. */
+.comment.comment-reply { margin-left: 2.4rem; padding-left: .7rem; border-left: 2px solid var(--line); }
+.comment.comment-precision { border-left-color: #b26a00; }
+.comment.comment-target .comment-body { background: var(--primary-soft); border-radius: var(--radius-sm); }
+.comment-kind { margin-left: .35rem; font-size: .7rem; }
+.reply-form { margin-top: .4rem; }
+@media (max-width: 640px) { .comment.comment-reply { margin-left: 1rem; } }
+.session-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

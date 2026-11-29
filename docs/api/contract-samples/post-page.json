@@ -1,0 +1,30 @@
+{
+  "content": [
+    {
+      "id": 12,
+      "content": "Great coffee near the Medina",
+      "authorId": "3f1c2b8e-0000-4000-8000-000000000001",
+      "authorName": "Sarra",
+      "locationId": 14,
+      "createdAt": "2026-11-15T10:00:00Z",
+      "updatedAt": "2026-11-15T10:05:00Z",
+      "publicationStatus": "PUBLISHED",
+      "media": [
+        {
+          "id": "7b0e0000-0000-4000-8000-000000000002",
+          "type": "IMAGE",
+          "url": "/api/v1/media/7b0e0000-0000-4000-8000-000000000002/file",
+          "contentType": "image/jpeg",
+          "sizeBytes": 482113
+        }
+      ],
+      "moduleId": null,
+      "moduleSlug": null,
+      "moduleName": null
+    }
+  ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 1,
+  "totalPages": 1
+}

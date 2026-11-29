@@ -1,0 +1,54 @@
+# TounsiGuide CI (S2-B01, prepared 2026-11-15).
+# The team decided that the work folder is the main version and that it is not synced to a Git repository for now,
+# so this workflow is NOT active. It is ready for the day the folder is pushed to GitHub: it builds and tests the four
+# Spring Boot services and the Angular app on every push and pull request.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [api-gateway, community-service, location-service, identity-service]
+    services:
+      # Some tests start the full Spring context, which connects to MySQL (root, no password, as in local dev).
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Test ${{ matrix.service }}
+        working-directory: backend/${{ matrix.service }}
+        # identity-service has no Maven wrapper: use the runner's Maven for all four.
+        run: mvn -B test
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/tounsiguide-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/tounsiguide-web/package-lock.json
+      - run: npm ci
+      - run: npx ng test --watch=false --browsers=ChromeHeadless
+      - run: npx ng build

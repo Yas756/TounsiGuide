@@ -1,0 +1,13 @@
+{
+  "id": 14,
+  "name": "Café Roma",
+  "city": "Tunis",
+  "address": "Rue de Rome, Tunis",
+  "latitude": 36.8003,
+  "longitude": 10.1857,
+  "category": "cafe",
+  "source": "DIRECTORY",
+  "aliases": ["Roma"],
+  "createdAt": "2026-11-08T15:33:13Z",
+  "needsVerification": false
+}

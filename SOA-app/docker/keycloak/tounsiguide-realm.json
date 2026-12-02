@@ -1,0 +1,908 @@
+{
+  "realm": "tounsiguide",
+  "enabled": true,
+  "displayName": "TounsiGuide",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "sslRequired": "external",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "fr",
+    "en"
+  ],
+  "defaultLocale": "fr",
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "roles": {
+    "realm": [
+      {
+        "name": "MEMBER",
+        "description": "Standard TounsiGuide member"
+      },
+      {
+        "name": "BUSINESS_REP",
+        "description": "Representative of a business page"
+      },
+      {
+        "name": "ADMIN",
+        "description": "TounsiGuide platform administrator"
+      }
+    ]
+  },
+  "defaultRoles": [
+    "MEMBER"
+  ],
+  "clients": [
+    {
+      "clientId": "tounsiguide-web",
+      "name": "TounsiGuide Web (Angular)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:4200/*",
+        "http://localhost:4300/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4200",
+        "http://localhost:4300",
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      },
+      "protocolMappers": [
+        {
+          "name": "realm-roles-to-roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "userinfo.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "tounsiguide-mobile",
+      "name": "TounsiGuide Mobile",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "tounsiguide://callback",
+        "tounsiguide://*"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "realm-roles-to-roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "userinfo.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "tounsiguide-backend",
+      "name": "TounsiGuide Backend Service Account",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "dev-only-keycloak-backend-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "realm-roles-to-roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "userinfo.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": "50635ef7-455a-5063-9184-6671eea557bc",
+      "username": "admin@tounsiguide.test",
+      "email": "admin@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Admin",
+      "lastName": "TounsiGuide",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER",
+        "ADMIN"
+      ]
+    },
+    {
+      "id": "c49850fe-26b3-53f2-9c7d-d1b6a2fd09b2",
+      "username": "moderatrice@tounsiguide.test",
+      "email": "moderatrice@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Salma",
+      "lastName": "Ayari",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER",
+        "ADMIN"
+      ]
+    },
+    {
+      "id": "c656a0b2-971a-59e5-b43d-48890a65b01f",
+      "username": "mehdi@tounsiguide.test",
+      "email": "mehdi@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Mehdi",
+      "lastName": "Ben Salah",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER",
+        "BUSINESS_REP"
+      ]
+    },
+    {
+      "id": "8eed313b-1500-58d3-80ee-d31ddd2a745a",
+      "username": "ines@tounsiguide.test",
+      "email": "ines@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Ines",
+      "lastName": "Trabelsi",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER",
+        "BUSINESS_REP"
+      ]
+    },
+    {
+      "id": "7aedd95b-1e69-5464-b0e5-37c61f2accab",
+      "username": "karim@tounsiguide.test",
+      "email": "karim@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Karim",
+      "lastName": "Jaziri",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "d30d1fcb-3659-5070-97b2-998f1052d4e3",
+      "username": "nour@tounsiguide.test",
+      "email": "nour@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Nour",
+      "lastName": "Gharbi",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "7e044748-bdee-54ca-82a1-c03808f66c25",
+      "username": "sarra@tounsiguide.test",
+      "email": "sarra@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Sarra",
+      "lastName": "Ben Ali",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "c806574e-73b3-5675-a951-0a407096934f",
+      "username": "youssef@tounsiguide.test",
+      "email": "youssef@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Youssef",
+      "lastName": "Mansour",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "e4cd7080-535c-50b6-9dcf-d4a6d60828db",
+      "username": "amira@tounsiguide.test",
+      "email": "amira@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Amira",
+      "lastName": "Hamdi",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "77679bc7-1057-5de5-859d-323807dc0cb7",
+      "username": "hatem@tounsiguide.test",
+      "email": "hatem@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Hatem",
+      "lastName": "Bouzid",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "b812006c-1643-54fe-8e19-727f903487b6",
+      "username": "lina@tounsiguide.test",
+      "email": "lina@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Lina",
+      "lastName": "Chaabane",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "84e86cfa-67f6-54ec-a85b-d83c48b39624",
+      "username": "walid@tounsiguide.test",
+      "email": "walid@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Walid",
+      "lastName": "Kefi",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "695d8a96-3ee6-5e67-b3ec-8732c04397d9",
+      "username": "fares@tounsiguide.test",
+      "email": "fares@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Fares",
+      "lastName": "Mejri",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER",
+        "BUSINESS_REP"
+      ]
+    },
+    {
+      "id": "2fecb2ce-7dfa-5ac1-89f7-700010966f54",
+      "username": "rim@tounsiguide.test",
+      "email": "rim@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Rim",
+      "lastName": "Sassi",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER",
+        "BUSINESS_REP"
+      ]
+    },
+    {
+      "id": "4c1da1bb-7be0-5281-943c-2ddcd68e393e",
+      "username": "anis@tounsiguide.test",
+      "email": "anis@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Anis",
+      "lastName": "Belhaj",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "9f6553b0-0e96-5306-9642-d995b9f79ade",
+      "username": "aymen@tounsiguide.test",
+      "email": "aymen@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Aymen",
+      "lastName": "Khelifi",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "e993e2b3-800d-5bf2-9b35-5f913dd36609",
+      "username": "meriem@tounsiguide.test",
+      "email": "meriem@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Meriem",
+      "lastName": "Jlassi",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "f9d57666-0c4b-5dd7-a27f-014e445e888c",
+      "username": "oussama@tounsiguide.test",
+      "email": "oussama@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Oussama",
+      "lastName": "Dridi",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "7b207fde-49c1-5c2e-bb50-f76c97beee4b",
+      "username": "yasmine@tounsiguide.test",
+      "email": "yasmine@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Yasmine",
+      "lastName": "Feki",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "c135e1bc-3ccf-530a-946e-7c7922b02cc8",
+      "username": "bilel@tounsiguide.test",
+      "email": "bilel@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Bilel",
+      "lastName": "Ounis",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "8e1def3a-0118-58f5-b30a-a0d610d9a633",
+      "username": "rania@tounsiguide.test",
+      "email": "rania@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Rania",
+      "lastName": "Mejdi",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "6804713d-db1b-57c6-bef2-15aa8628c1d1",
+      "username": "chaima@tounsiguide.test",
+      "email": "chaima@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Chaima",
+      "lastName": "Jendoubi",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "eb23b38f-cf89-5d05-8150-93399e3a4182",
+      "username": "skander@tounsiguide.test",
+      "email": "skander@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Skander",
+      "lastName": "Ben Amor",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "a4e46966-9430-5829-a923-acf63994d81a",
+      "username": "mariem@tounsiguide.test",
+      "email": "mariem@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Mariem",
+      "lastName": "Bouaziz",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "e84e2181-4890-5ff8-b0b1-57afbf6df415",
+      "username": "achraf@tounsiguide.test",
+      "email": "achraf@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Achraf",
+      "lastName": "Hammami",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "d33b629a-adf7-5379-ab39-0b2a131d673c",
+      "username": "eya@tounsiguide.test",
+      "email": "eya@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Eya",
+      "lastName": "Mabrouk",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "25ed2d25-0299-5197-a9c2-0c94d6d8ac8c",
+      "username": "hamza@tounsiguide.test",
+      "email": "hamza@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Hamza",
+      "lastName": "Zouari",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "e1ae2721-8271-5026-b33e-5618f180ad03",
+      "username": "imen@tounsiguide.test",
+      "email": "imen@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Imen",
+      "lastName": "Baccar",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "fc9f6f21-4113-5bd0-a4af-e5145a583af1",
+      "username": "ghassen@tounsiguide.test",
+      "email": "ghassen@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Ghassen",
+      "lastName": "Toumi",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "d31ba521-1a11-5620-b5c1-9e959457b037",
+      "username": "sirine@tounsiguide.test",
+      "email": "sirine@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Sirine",
+      "lastName": "Ladhari",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "afae1eab-0abe-532d-9d60-b2d3f00b07d4",
+      "username": "wassim@tounsiguide.test",
+      "email": "wassim@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Wassim",
+      "lastName": "Chebbi",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "cd7603bc-93fb-564c-8960-5988dd0ff8c5",
+      "username": "dorra@tounsiguide.test",
+      "email": "dorra@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Dorra",
+      "lastName": "Ellouze",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "4c2544ab-c28b-5ca1-beee-fb522eea8eb0",
+      "username": "aziz@tounsiguide.test",
+      "email": "aziz@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Mohamed",
+      "lastName": "Aziz Rekik",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "c7d65f77-08b8-54ef-9f5b-81c9b853bbf6",
+      "username": "asma@tounsiguide.test",
+      "email": "asma@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Asma",
+      "lastName": "Guesmi",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "9977b167-bfd1-5ced-8dc8-ca3b988ead7b",
+      "username": "nizar@tounsiguide.test",
+      "email": "nizar@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Nizar",
+      "lastName": "Hadded",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "f800ae45-6c75-5184-8c06-6d5098823af9",
+      "username": "olfa@tounsiguide.test",
+      "email": "olfa@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Olfa",
+      "lastName": "Karoui",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "0bc4c889-2a06-5fa6-9a50-ea8dee69e237",
+      "username": "seif@tounsiguide.test",
+      "email": "seif@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Seif",
+      "lastName": "Eddine Mzali",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "14b0f435-9bcc-5057-8aa5-5c8e247de5c2",
+      "username": "hiba@tounsiguide.test",
+      "email": "hiba@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Hiba",
+      "lastName": "Sfar",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "id": "91cf68ba-3f56-589d-9b6b-32f28ee5b7cb",
+      "username": "tarek@tounsiguide.test",
+      "email": "tarek@tounsiguide.test",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Tarek",
+      "lastName": "Bahri",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Test1234!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MEMBER"
+      ]
+    },
+    {
+      "username": "service-account-tounsiguide-backend",
+      "enabled": true,
+      "serviceAccountClientId": "tounsiguide-backend",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users"
+        ]
+      }
+    }
+  ]
+}

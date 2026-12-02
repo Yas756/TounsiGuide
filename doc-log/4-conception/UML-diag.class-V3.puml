@@ -1,0 +1,161 @@
+@startuml UML-diag.class-V3
+' TounsiGuide — Diagramme de classes conceptuel V3
+' Version simplifiée pour présentation du concept de l'application
+
+top to bottom direction
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam nodesep 150
+skinparam ranksep 70
+skinparam packageStyle rectangle
+skinparam class {
+  BackgroundColor White
+  BorderColor #374151
+  ArrowColor #374151
+  FontSize 13
+}
+skinparam note {
+  BackgroundColor #FFFBEA
+  BorderColor #C9A227
+}
+
+class Utilisateur {
+  id : Long
+  nom : String
+  email : String
+  role : Role
+}
+
+enum Role {
+  MEMBRE
+  ADMINISTRATEUR
+  REPRESENTANT
+}
+
+class Publication {
+  id : Long
+  contenu : String
+  dateCreation : Date
+  statut : StatutPublication
+}
+
+enum StatutPublication {
+  PUBLIEE
+  RESTREINTE
+  SUPPRIMEE
+}
+
+class Commentaire {
+  id : Long
+  contenu : String
+  dateCreation : Date
+}
+
+class Module {
+  id : Long
+  nom : String
+  description : String
+  statut : StatutModule
+}
+
+enum StatutModule {
+  EN_ATTENTE
+  APPROUVE
+  REJETE
+}
+
+class Lieu {
+  id : Long
+  nom : String
+  categorie : String
+  adresseOuZone : String
+}
+
+class AssociationPublicationLieu {
+  statut : StatutAssociation
+  confiance : Decimal
+  justification : String
+}
+
+enum StatutAssociation {
+  PROPOSEE
+  CONFIRMEE
+  CONTESTEE
+  REJETEE
+}
+
+class BusinessPage {
+  id : Long
+  nomCommercial : String
+  description : String
+  statut : StatutPage
+}
+
+enum StatutPage {
+  EN_ATTENTE
+  VERIFIEE
+  SUSPENDUE
+}
+
+class DemandeVerification {
+  id : Long
+  preuves : String
+  statut : StatutVerification
+  dateDemande : Date
+}
+
+enum StatutVerification {
+  EN_ATTENTE
+  APPROUVEE
+  REJETEE
+}
+
+class VisibiliteMur {
+  statut : StatutMur
+  motif : String
+}
+
+enum StatutMur {
+  VISIBLE
+  MASQUEE
+}
+
+' Relations principales
+Utilisateur "1" -- "0..*" Publication : publie
+Utilisateur "1" -- "0..*" Commentaire : écrit
+Publication "1" -- "0..*" Commentaire : reçoit
+
+Utilisateur "1" -- "0..*" Module : propose
+Publication "0..*" -- "0..*" Module : appartient à
+
+Publication "1" -- "0..*" AssociationPublicationLieu : peut être liée par
+Lieu "1" -- "0..*" AssociationPublicationLieu : est identifié par
+Commentaire "0..*" ..> Lieu : peut suggérer
+
+Lieu "1" -- "0..*" BusinessPage : possède une page officielle
+Utilisateur "1" -- "0..*" DemandeVerification : soumet
+DemandeVerification "0..*" -- "0..1" BusinessPage : concerne
+Utilisateur "0..1" -- "0..*" DemandeVerification : valide
+
+BusinessPage "1" -- "0..*" VisibiliteMur : contrôle l'affichage de
+Publication "1" -- "0..*" VisibiliteMur : apparaît sur le mur
+Utilisateur "1" -- "0..*" VisibiliteMur : effectue l'action
+
+note top of Publication
+Une publication est créée dans le fil général,
+même si aucun lieu ou aucune page officielle
+n'existe encore.
+end note
+
+note right of AssociationPublicationLieu
+L'association conserve le statut et la justification
+de l'identification du lieu.
+end note
+
+note right of VisibiliteMur
+Masquer une publication sur le mur d'une entreprise
+ne la supprime pas du fil général.
+end note
+
+@enduml

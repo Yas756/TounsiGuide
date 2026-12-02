@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TounsiGuide</string>
+
+    <!-- Screens / bottom bar -->
+    <string name="feed">Fil d\'actualité</string>
+    <string name="search">Recherche</string>
+    <string name="create_post">Publier</string>
+    <string name="post_detail">Publication</string>
+    <string name="place_posts">Lieu</string>
+    <string name="profile">Mon profil</string>
+    <string name="login">Connexion</string>
+
+    <!-- Menu -->
+    <string name="more_options">Plus d\'options</string>
+    <string name="logout">Déconnexion</string>
+    <string name="refresh">Actualiser</string>
+    <string name="back">Retour</string>
+
+    <!-- Login -->
+    <string name="email">Adresse e-mail</string>
+    <string name="password">Mot de passe</string>
+    <string name="sign_in">Se connecter</string>
+    <string name="login_subtitle">Recommandations de lieux en Tunisie</string>
+    <string name="login_failed">E-mail ou mot de passe incorrect</string>
+    <string name="fields_required">Veuillez remplir tous les champs</string>
+
+    <!-- Common states -->
+    <string name="loading">Chargement…</string>
+    <string name="network_error">Impossible de joindre le serveur. Vérifiez le Wi-Fi et l\'adresse IP.</string>
+    <string name="retry">Réessayer</string>
+    <string name="empty_list">Aucun élément à afficher</string>
+    <string name="load_more">Charger plus</string>
+    <string name="session_expired">Session expirée, veuillez vous reconnecter</string>
+
+    <!-- Feed / detail -->
+    <string name="comments">Commentaires</string>
+    <string name="no_comments">Aucun commentaire pour le moment</string>
+    <string name="add_comment">Écrire un commentaire</string>
+    <string name="send">Envoyer</string>
+    <string name="see_place">Voir le lieu</string>
+
+    <!-- Search -->
+    <string name="search_hint">Nom du lieu ou ville (ex : Sidi Bou Said)</string>
+    <string name="search_prompt">Tapez au moins 2 caractères puis lancez la recherche</string>
+    <string name="no_posts_for_place">Aucune publication confirmée pour ce lieu</string>
+
+    <!-- Create post -->
+    <string name="post_content">Votre recommandation</string>
+    <string name="post_published">Publication créée</string>
+    <string name="content_required">Le texte ne peut pas être vide</string>
+    <string name="content_too_long">2000 caractères maximum</string>
+
+    <!-- Profile -->
+    <string name="dark_mode">Mode sombre</string>
+    <string name="roles">Rôles</string>
+    <string name="member_since">Membre depuis</string>
+</resources>

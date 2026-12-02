@@ -1,0 +1,11 @@
+{
+  "name": "tounsiguide-postman",
+  "private": true,
+  "scripts": {
+    "test": "newman run TounsiGuide.postman_collection.json -e local.postman_environment.json -r cli,htmlextra --reporter-htmlextra-export report.html --delay-request 200"
+  },
+  "devDependencies": {
+    "newman": "^6.2.1",
+    "newman-reporter-htmlextra": "^1.23.1"
+  }
+}

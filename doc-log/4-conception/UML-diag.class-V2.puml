@@ -1,0 +1,370 @@
+@startuml UML-diag.class-V2
+' TounsiGuide — UML class diagram V2
+' Corrected domain model based on TounsiGuide_Master_Project_Prompt
+
+top to bottom direction
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam nodesep 35
+skinparam ranksep 55
+skinparam class {
+  BackgroundColor White
+  BorderColor #374151
+  ArrowColor #374151
+}
+skinparam package {
+  BorderColor #6B7280
+  BackgroundColor #F9FAFB
+}
+
+package "Identité et autorisation" as Identity {
+  class Utilisateur {
+    +id : Long
+    +nom : String
+    +email : String
+    +motDePasseHash : String
+    +statutCompte : StatutCompte
+    +dateInscription : DateTime
+  }
+
+  enum StatutCompte {
+    ACTIF
+    SUSPENDU
+    SUPPRIME
+  }
+
+  enum RoleSysteme {
+    MEMBRE
+    ADMINISTRATEUR
+    MODERATEUR
+  }
+
+  class UtilisateurRole {
+    +id : Long
+    +role : RoleSysteme
+    +statut : StatutAutorisation
+    +attribueLe : DateTime
+  }
+
+  class MembrePageEntreprise {
+    +id : Long
+    +role : RolePage
+    +statut : StatutAutorisation
+    +attribueLe : DateTime
+  }
+
+  enum RolePage {
+    PROPRIETAIRE
+    GESTIONNAIRE
+    EDITEUR
+  }
+
+  enum StatutAutorisation {
+    EN_ATTENTE
+    ACTIVE
+    SUSPENDUE
+    REVOQUEE
+  }
+
+  Utilisateur "1" -- "0..*" UtilisateurRole : possède
+  Utilisateur "1" -- "0..*" MembrePageEntreprise : est membre de
+}
+
+package "Contenu communautaire" as Content {
+  class Publication {
+    +id : Long
+    +contenu : String
+    +dateCreation : DateTime
+    +dateModification : DateTime
+    +statut : StatutPublication
+    +visibilite : VisibilitePublication
+  }
+
+  enum StatutPublication {
+    BROUILLON
+    PUBLIEE
+    RESTREINTE
+    SUPPRIMEE
+  }
+
+  enum VisibilitePublication {
+    PUBLIQUE
+    PRIVE_ENTRE_MEMBRES
+  }
+
+  class Commentaire {
+    +id : Long
+    +contenu : String
+    +dateCreation : DateTime
+    +statut : StatutModeration
+  }
+
+  class Module {
+    +id : Long
+    +nom : String
+    +description : String
+    +statut : StatutModule
+    +dateProposition : DateTime
+    +dateDecision : DateTime
+    +motifDecision : String
+  }
+
+  enum StatutModule {
+    EN_ATTENTE
+    APPROUVE
+    REJETE
+    ARCHIVE
+  }
+
+  Utilisateur "1" -- "0..*" Publication : publie
+  Utilisateur "1" -- "0..*" Commentaire : rédige
+  Publication "1" *-- "0..*" Commentaire : reçoit
+  Utilisateur "1" -- "0..*" Module : propose
+  Utilisateur "0..1" -- "0..*" Module : décide
+  Publication "0..*" -- "0..*" Module : est organisée dans
+}
+
+package "Lieux et résolution d'identité" as LocationDomain {
+  class Lieu {
+    +id : Long
+    +nom : String
+    +aliases : String
+    +categorie : String
+    +adresseOuZone : String
+    +latitude : Decimal
+    +longitude : Decimal
+    +statut : StatutLieu
+    +provenance : String
+    +dateCreation : DateTime
+  }
+
+  enum StatutLieu {
+    PROVISOIRE
+    ACTIF
+    FUSIONNE
+    ARCHIVE
+  }
+
+  class AssociationPublicationLieu {
+    +id : Long
+    +confiance : Decimal
+    +statut : StatutAssociation
+    +sourceDecision : SourceDecision
+    +dateProposition : DateTime
+    +dateDecision : DateTime
+    +motifDecision : String
+  }
+
+  enum StatutAssociation {
+    PROPOSEE
+    CONFIRMEE
+    CONTESTEE
+    REJETEE
+  }
+
+  enum SourceDecision {
+    REGLE
+    IA
+    CONFIRMATION_AUTEUR
+    ADMINISTRATEUR
+    MODERATEUR
+  }
+
+  class PreuveLocalisation {
+    +id : Long
+    +type : TypePreuve
+    +reference : String
+    +extrait : String
+    +confiance : Decimal
+    +dateCollecte : DateTime
+  }
+
+  enum TypePreuve {
+    TEXTE_PUBLICATION
+    COMMENTAIRE
+    CLARIFICATION_AUTEUR
+    CONFIRMATION_AUTEUR
+    ALIAS
+    ADRESSE_ZONE
+    ANALYSE_IA
+    DECISION_HUMAINE
+  }
+
+  class SuggestionLieu {
+    +id : Long
+    +statut : StatutSuggestion
+    +dateCreation : DateTime
+  }
+
+  enum StatutSuggestion {
+    PROPOSEE
+    ACCEPTEE
+    REJETEE
+  }
+
+  Publication "1" -- "0..*" AssociationPublicationLieu : possède
+  Lieu "1" -- "0..*" AssociationPublicationLieu : est candidat de
+  AssociationPublicationLieu "1" *-- "0..*" PreuveLocalisation : est justifiée par
+  Commentaire "1" -- "0..*" SuggestionLieu : suggère
+  Lieu "1" -- "0..*" SuggestionLieu : lieu suggéré
+  Utilisateur "0..1" -- "0..*" AssociationPublicationLieu : confirme ou décide
+}
+
+package "Pages officielles" as BusinessDomain {
+  class BusinessPage {
+    +id : Long
+    +nomCommercial : String
+    +description : String
+    +horaires : String
+    +telephone : String
+    +siteWeb : String
+    +statut : StatutPage
+    +dateCreation : DateTime
+  }
+
+  enum StatutPage {
+    EN_ATTENTE
+    VERIFIEE
+    SUSPENDUE
+    REJETEE
+  }
+
+  class DemandeVerificationEntreprise {
+    +id : Long
+    +preuvesAutorite : String
+    +statut : StatutVerification
+    +motifDecision : String
+    +dateDemande : DateTime
+    +dateDecision : DateTime
+  }
+
+  enum StatutVerification {
+    EN_ATTENTE
+    APPROUVEE
+    REJETEE
+    EXPIREE
+  }
+
+  class VisibiliteMurEntreprise {
+    +id : Long
+    +statut : StatutVisibiliteMur
+    +motif : String
+    +dateDecision : DateTime
+  }
+
+  enum StatutVisibiliteMur {
+    VISIBLE
+    MASQUEE
+    RETIREE
+  }
+
+  Lieu "1" -- "0..*" BusinessPage : page officielle de
+  BusinessPage "1" -- "0..*" MembrePageEntreprise : est gérée par
+  Utilisateur "1" -- "0..*" DemandeVerificationEntreprise : demande
+  BusinessPage "0..1" -- "0..*" DemandeVerificationEntreprise : fait l'objet de
+  Lieu "0..1" -- "0..*" DemandeVerificationEntreprise : concerne
+  Utilisateur "0..1" -- "0..*" DemandeVerificationEntreprise : est examinée par
+  BusinessPage "1" -- "0..*" VisibiliteMurEntreprise : applique sur son mur
+  Publication "1" -- "0..*" VisibiliteMurEntreprise : visibilité mur spécifique
+  Utilisateur "1" -- "0..*" VisibiliteMurEntreprise : effectuée par
+}
+
+package "Modération et traçabilité" as Governance {
+  class Signalement {
+    +id : Long
+    +typeCible : TypeCible
+    +categorie : CategorieSignalement
+    +description : String
+    +statut : StatutSignalement
+    +dateCreation : DateTime
+    +dateResolution : DateTime
+  }
+
+  enum TypeCible {
+    PUBLICATION
+    COMMENTAIRE
+    LIEU
+    PAGE_OFFICIELLE
+    ASSOCIATION
+  }
+
+  enum CategorieSignalement {
+    ABUS
+    INFORMATION_TROMPEUSE
+    CONTENU_NUISIBLE
+    MAUVAISE_ASSOCIATION
+    AUTRE
+  }
+
+  enum StatutSignalement {
+    OUVERT
+    EN_REVIEW
+    RESOLU
+    REJETE
+  }
+
+  class EvenementAudit {
+    +id : Long
+    +action : String
+    +typeEntite : String
+    +entiteId : Long
+    +ancienEtat : String
+    +nouvelEtat : String
+    +dateCreation : DateTime
+  }
+
+  enum StatutModeration {
+    NORMAL
+    SIGNALE
+    RESTREINT
+    SUPPRIME
+  }
+
+  Utilisateur "1" -- "0..*" Signalement : crée
+  Utilisateur "0..1" -- "0..*" Signalement : traite
+  Utilisateur "1" -- "0..*" EvenementAudit : acteur
+}
+
+package "Services de correspondance" as Matching {
+  interface ServiceCorrespondanceLieu {
+    +extraireCandidats(publicationId)
+    +comparerCandidats(publicationId)
+    +calculerConfiance(candidat)
+    +expliquerDecision(candidat)
+  }
+
+  class MoteurRegles
+  class ServiceIA
+  class RevueManuelle
+
+  ServiceCorrespondanceLieu <|.. MoteurRegles
+  ServiceCorrespondanceLieu <|.. ServiceIA
+  ServiceCorrespondanceLieu <|.. RevueManuelle
+  ServiceCorrespondanceLieu ..> AssociationPublicationLieu : propose / évalue
+  ServiceCorrespondanceLieu ..> PreuveLocalisation : produit
+}
+
+note top of Publication
+La publication existe d'abord dans le fil général.
+L'association à un lieu est ultérieure et indépendante.
+end note
+
+note right of VisibiliteMurEntreprise
+Masquer ici ne supprime pas la publication,
+ne la retire pas du fil général et ne modifie
+pas son association au lieu.
+end note
+
+note bottom of Module
+Décision à confirmer : une publication peut-elle
+appartenir à plusieurs modules ? Le modèle supporte 0..*.
+end note
+
+note bottom of AssociationPublicationLieu
+Politique de seuils (automatique, confirmation auteur,
+revue humaine) à définir explicitement par l'équipe.
+end note
+
+@enduml

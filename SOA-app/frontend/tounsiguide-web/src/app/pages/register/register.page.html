@@ -1,0 +1,17 @@
+<section class="auth-card card" aria-labelledby="register-title">
+  <h1 id="register-title">Créer un compte</h1>
+  <p class="muted">Redirection vers la création de compte TounsiGuide…</p>
+
+  @if (error(); as e) {
+    <app-error-banner [error]="e" />
+  }
+
+  <button type="button" class="btn btn-primary btn-block" [disabled]="busy()" (click)="register()">
+    {{ busy() ? 'Redirection…' : 'Créer mon compte' }}
+  </button>
+
+  <p class="auth-switch muted small">
+    Déjà inscrit ?
+    <a class="link" routerLink="/login" [queryParams]="{ returnUrl: returnUrl() }">Se connecter</a>
+  </p>
+</section>

@@ -1,30 +1,25 @@
-# TounsiGuide
+# TounsiGuide – SOA backend + Android app
 
-Community platform for recommending places, services and experiences in Tunisia. A post can exist without a place;
-members suggest places, the author confirms, disputes go to an administrator, and every decision keeps its evidence.
+| Folder | What it is |
+|---|---|
+| `SOA-app/` | The SOA / microservices backend (Spring Boot services, gateway, Eureka, config server, Kafka, Keycloak, MySQL, Python matching service) plus the Angular web app. Copied from `log/TOUNSIguide_sprint3_v2/TOUNSIguide_SOA_rules_application`. |
+| `mobile-app/` | The Android app (Kotlin, Gradle). Copied from `TounsiGuideMobile`. |
 
-**Status (2026-11-21):** Sprints 1 and 2 closed; Sprint 3 almost complete (everything done except S3-T02, the
-regression and per-role security suite, and a live rehearsal of the demo). Documentation: `../doc-log/`
-(start with `doc-log/README.md`; the sprint status is in `doc-log/1-sprints/`).
+## Start the backend
 
-## Components
+```powershell
+cd SOA-app
+docker compose up -d
+```
 
-| Component | Folder | Port | Database |
-|---|---|---:|---|
-| Angular 18 web app | `frontend/tounsiguide-web` | 4200 | — |
-| API Gateway | `backend/api-gateway` | 8080 | — |
-| Community Service (posts, comments, media) | `backend/community-service` | 8081 | `tounsiguide_community` |
-| Location & Matching Service (places, associations) | `backend/location-service` | 8082 | `tounsiguide_location` |
-| Identity Service (accounts, JWT) | `backend/identity-service` | 8083 | `tounsiguide_identity` |
-| Business Service (business pages, requests, walls) — Sprint 3 | `backend/business-service` | 8084 | `tounsiguide_business` |
+- API gateway: http://localhost:8080 · Keycloak: http://localhost:8180 · Web app: http://localhost:4200
+- `SOA-app/.env` sets `COMPOSE_PROJECT_NAME=tounsiguide_soa_rules_application` so this folder reuses the existing Docker volumes (MySQL data, media) and images.
+- Test accounts: `*@tounsiguide.test`, password `Test1234!` (see `SOA-app/docs/test-data`).
 
-## Run locally
+## Open the Android app
 
-1. MySQL 8 on `localhost:3306`, user `root`, empty password (databases are created automatically).
-2. Start identity, community, location, business, then the gateway (each: `mvn spring-boot:run`, or run the
-   application class from the IDE). All services and the gateway must share the same `INTERNAL_TOKEN` (the default
-   dev value works). Optional env: `JWT_SECRET`, `ADMIN_EMAIL` / `ADMIN_PASSWORD` (creates a first admin), `CORS_ALLOWED_ORIGINS`.
-3. `cd frontend/tounsiguide-web && npm install && npx ng serve`, then open <http://localhost:4200>.
+Open the `mobile-app/` folder in Android Studio, let Gradle sync, then run the `app` configuration on an emulator or phone (the backend must be running).
 
-Tests: `mvn test` in each backend folder; end-to-end: see `e2e/README.md`; `npx ng test --watch=false --browsers=ChromeHeadless` and `npx ng build` in
-the frontend. A CI workflow is prepared in `.github/workflows/ci.yml` (inactive until the folder lives in a repository).
+## Defense documents
+
+The mobile defense docs are in `Projet d'integration\doc-log\mobile`.

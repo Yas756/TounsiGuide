@@ -1,0 +1,881 @@
+{
+  "info": {
+    "_postman_id": "tounsiguide-soa-collection-v1",
+    "name": "TounsiGuide SOA API & Integration Suite",
+    "description": "End-to-end Postman/Newman suite covering Keycloak OIDC, Community, Location, Identity, Business, Gateway errors, Eureka & Config, Resilience4j, Kafka, FastAPI Matching, and Observability.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 Auth",
+      "item": [
+        {
+          "name": "Keycloak OIDC Discovery",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Issuer matches tounsiguide realm', () => pm.expect(body.issuer).to.include('/realms/tounsiguide'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{keycloakUrl}}/realms/tounsiguide/.well-known/openid-configuration"
+          }
+        },
+        {
+          "name": "Keycloak Login (Member - Sarra)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Has access_token', () => pm.expect(body.access_token).to.be.a('string').and.not.empty);",
+                  "pm.environment.set('memberToken', body.access_token);",
+                  "const payload = JSON.parse(atob(body.access_token.split('.')[1]));",
+                  "pm.test('Token has MEMBER role', () => pm.expect(payload.roles).to.include('MEMBER'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "password" },
+                { "key": "client_id", "value": "tounsiguide-web" },
+                { "key": "username", "value": "{{memberEmail}}" },
+                { "key": "password", "value": "{{testPassword}}" }
+              ]
+            },
+            "url": "{{keycloakUrl}}/realms/tounsiguide/protocol/openid-connect/token"
+          }
+        },
+        {
+          "name": "Keycloak Login (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Has access_token', () => pm.expect(body.access_token).to.be.a('string').and.not.empty);",
+                  "pm.environment.set('adminToken', body.access_token);",
+                  "const payload = JSON.parse(atob(body.access_token.split('.')[1]));",
+                  "pm.test('Token has ADMIN role', () => pm.expect(payload.roles).to.include('ADMIN'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/x-www-form-urlencoded" }],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "password" },
+                { "key": "client_id", "value": "tounsiguide-web" },
+                { "key": "username", "value": "{{adminEmail}}" },
+                { "key": "password", "value": "{{testPassword}}" }
+              ]
+            },
+            "url": "{{keycloakUrl}}/realms/tounsiguide/protocol/openid-connect/token"
+          }
+        },
+        {
+          "name": "Legacy Login Returns 410 Gone",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Legacy auth disabled (410 Gone)', () => pm.response.to.have.status(410));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{memberEmail}}\",\"password\":\"{{testPassword}}\"}"
+            },
+            "url": "{{gatewayUrl}}/api/v1/auth/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Community",
+      "item": [
+        {
+          "name": "List Posts (Public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Paged response has content array', () => pm.expect(body.content).to.be.an('array'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/posts?page=0&size=10"
+          }
+        },
+        {
+          "name": "Search Posts (Unified Search)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has content array', () => pm.expect(pm.response.json().content).to.be.an('array'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/posts?q=delices"
+          }
+        },
+        {
+          "name": "Create Post (Member)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Post has id and locationId', () => {",
+                  "  pm.expect(body.id).to.be.a('number');",
+                  "  pm.expect(body.locationId).to.eql(10);",
+                  "});",
+                  "pm.environment.set('createdPostId', String(body.id));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{memberToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"content\":\"Newman smoke test post at Sidi Bou Said!\",\"locationId\":10}"
+            },
+            "url": "{{gatewayUrl}}/api/v1/posts"
+          }
+        },
+        {
+          "name": "Get Created Post",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Id matches', () => pm.expect(String(pm.response.json().id)).to.eql(pm.environment.get('createdPostId')));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/posts/{{createdPostId}}"
+          }
+        },
+        {
+          "name": "Add Comment (Member)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Comment has id', () => pm.expect(pm.response.json().id).to.be.a('number'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{memberToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"content\":\"Super endroit, vérifié par Newman.\"}"
+            },
+            "url": "{{gatewayUrl}}/api/v1/posts/{{createdPostId}}/comments"
+          }
+        },
+        {
+          "name": "List Modules (Public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Array returned', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/modules"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Location",
+      "item": [
+        {
+          "name": "List Locations (Public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Non-empty array of locations', () => pm.expect(body).to.be.an('array').and.not.empty);",
+                  "pm.environment.set('firstLocationId', String(body[0].id));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/locations?limit=20"
+          }
+        },
+        {
+          "name": "Search Locations (Place Picker)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has directory array', () => pm.expect(pm.response.json().directory).to.be.an('array'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/locations/search?query=bardo&limit=5"
+          }
+        },
+        {
+          "name": "Get Location By Id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Location has name', () => pm.expect(pm.response.json().name).to.be.a('string').and.not.empty);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/locations/{{firstLocationId}}"
+          }
+        },
+        {
+          "name": "Get Associations Summary (Public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/associations/summary?postIds={{createdPostId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Identity",
+      "item": [
+        {
+          "name": "Get My Profile (Auto-Provision)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Profile has id, email, roles', () => {",
+                  "  pm.expect(body.id).to.be.a('string').and.not.empty;",
+                  "  pm.expect(body.email).to.eql(pm.environment.get('memberEmail'));",
+                  "  pm.expect(body.roles).to.include('MEMBER');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+            "url": "{{gatewayUrl}}/api/v1/users/me"
+          }
+        },
+        {
+          "name": "Get Public Profiles (Public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Public profile omits email', () => {",
+                  "  pm.expect(body).to.be.an('array').and.not.empty;",
+                  "  pm.expect(body[0]).to.not.have.property('email');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/users/public?ids=7e044748-bdee-54ca-82a1-c03808f66c25"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Business",
+      "item": [
+        {
+          "name": "List Official Pages (Public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Paged response has content', () => pm.expect(body.content).to.be.an('array'));",
+                  "if (body.content.length > 0) pm.environment.set('firstPageId', String(body.content[0].id));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/business-pages"
+          }
+        },
+        {
+          "name": "Get Official Page Wall",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Wall has content array', () => pm.expect(pm.response.json().content).to.be.an('array'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/business-pages/{{firstPageId}}/wall"
+          }
+        },
+        {
+          "name": "Get Official Page Rating",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has count field', () => pm.expect(pm.response.json()).to.have.property('count'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/business-pages/{{firstPageId}}/rating"
+          }
+        },
+        {
+          "name": "Admin List Page Requests",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has content array', () => pm.expect(pm.response.json().content).to.be.an('array'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{gatewayUrl}}/api/v1/business-pages/requests?status=PENDING"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Gateway & Errors",
+      "item": [
+        {
+          "name": "401 Unauthorized (No Token on Protected Route)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Common error format UNAUTHORIZED', () => pm.expect(pm.response.json().code).to.eql('UNAUTHORIZED'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"content\":\"Should fail\"}" },
+            "url": "{{gatewayUrl}}/api/v1/posts"
+          }
+        },
+        {
+          "name": "403 Forbidden (Member on Admin Route)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Common error format FORBIDDEN', () => pm.expect(pm.response.json().code).to.eql('FORBIDDEN'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+            "url": "{{gatewayUrl}}/api/v1/reports/queue"
+          }
+        },
+        {
+          "name": "404 Not Found (Unknown Location)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/locations/999999"
+          }
+        },
+        {
+          "name": "400 Validation Error (Empty Post)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('VALIDATION_ERROR', () => pm.expect(pm.response.json().code).to.eql('VALIDATION_ERROR'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{memberToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{gatewayUrl}}/api/v1/posts"
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Eureka & Config",
+      "item": [
+        {
+          "name": "Eureka Registry Apps",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const names = pm.response.json().applications.application.map(a => a.name);",
+                  "['API-GATEWAY', 'COMMUNITY-SERVICE', 'LOCATION-SERVICE', 'IDENTITY-SERVICE', 'BUSINESS-SERVICE', 'MATCHING-SERVICE'].forEach(svc => {",
+                  "  pm.test('Eureka has ' + svc, () => pm.expect(names).to.include(svc));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{eurekaUrl}}/eureka/apps"
+          }
+        },
+        {
+          "name": "Config Server (location-service/default)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has propertySources', () => pm.expect(pm.response.json().propertySources).to.be.an('array').and.not.empty);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{configUrl}}/location-service/default"
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Resilience",
+      "item": [
+        {
+          "name": "Gateway Circuit Breakers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const cbs = pm.response.json().circuitBreakers;",
+                  "['community-service', 'location-service', 'identity-service', 'business-service'].forEach(cb => {",
+                  "  pm.test('Breaker present: ' + cb, () => pm.expect(cbs).to.have.property(cb));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/actuator/circuitbreakers"
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Kafka",
+      "item": [
+        {
+          "name": "Verify Kafka Association Created for New Post",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": ["setTimeout(() => {}, 1000);"],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const assocs = pm.response.json();",
+                  "pm.test('Association created via Kafka event', () => {",
+                  "  pm.expect(assocs).to.be.an('array').and.not.empty;",
+                  "  pm.expect(assocs.some(a => a.location && a.location.id === 10)).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/posts/{{createdPostId}}/associations"
+          }
+        },
+        {
+          "name": "Delete Created Post (Cleanup & Kafka Delete Event)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{memberToken}}" }],
+            "url": "{{gatewayUrl}}/api/v1/posts/{{createdPostId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Matching (FastAPI)",
+      "item": [
+        {
+          "name": "Matching Health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status UP', () => pm.expect(pm.response.json().status).to.eql('UP'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{matchingUrl}}/health"
+          }
+        },
+        {
+          "name": "Matching Analyze",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Provider is remote', () => pm.expect(body.provider).to.eql('remote'));",
+                  "pm.test('Verdicts returned', () => pm.expect(body.verdicts).to.be.an('array').and.have.lengthOf(1));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"post\":{\"id\":1,\"text\":\"Super ambiance au Cafe des Delices!\",\"authorId\":\"u1\",\"claimedLocationId\":10},\"candidateLocations\":[{\"id\":10,\"name\":\"Café des Délices\",\"aliases\":[\"Sidi Bou Saïd\"]}]}"
+            },
+            "url": "{{matchingUrl}}/api/v1/analyze"
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Actuator & Observability",
+      "item": [
+        {
+          "name": "Gateway Health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Gateway UP', () => pm.expect(pm.response.json().status).to.eql('UP'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/actuator/health"
+          }
+        },
+        {
+          "name": "Gateway Prometheus Metrics",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Contains http_server_requests', () => pm.expect(pm.response.text()).to.include('http_server_requests'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/actuator/prometheus"
+          }
+        },
+        {
+          "name": "Prometheus Targets",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Success', () => pm.expect(pm.response.json().status).to.eql('success'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{prometheusUrl}}/api/v1/targets"
+          }
+        },
+        {
+          "name": "Grafana Health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Grafana DB ok', () => pm.expect(pm.response.json().database).to.eql('ok'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{grafanaUrl}}/api/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 External Service (Photon)",
+      "item": [
+        {
+          "name": "Place Search Includes Photon Results",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('External provider reachable', () => pm.expect(body.externalAvailable).to.eql(true));",
+                  "pm.test('External results come from OpenStreetMap', () => {",
+                  "  pm.expect(body.external).to.be.an('array').that.is.not.empty;",
+                  "  pm.expect(body.external[0].externalId).to.match(/^osm:/);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/locations/search?query=cafe%20sidi%20bou%20said&limit=5"
+          }
+        },
+        {
+          "name": "Reverse Geocoding via Photon",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 or 204', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('Has coordinates', () => pm.expect(pm.response.json().latitude).to.be.a('number'));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gatewayUrl}}/api/v1/locations/reverse?lat=36.8705&lng=10.3417"
+          }
+        }
+      ]
+    }
+  ]
+}

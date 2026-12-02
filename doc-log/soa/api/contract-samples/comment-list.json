@@ -1,0 +1,17 @@
+[
+  {
+    "id": 88,
+    "postId": 12,
+    "content": "It was at Café Roma, the sign is visible.",
+    "authorId": "3f1c2b8e-0000-4000-8000-000000000003",
+    "authorName": "Ali",
+    "createdAt": "2026-11-15T10:10:00Z",
+    "updatedAt": "2026-11-15T10:10:00Z",
+    "media": [
+      { "id": "5d2f0000-0000-4000-8000-000000000004", "type": "IMAGE", "url": "/api/v1/media/5d2f0000-0000-4000-8000-000000000004/file", "contentType": "image/png", "sizeBytes": 1024 }
+    ],
+    "publicationStatus": "PUBLISHED",
+    "parentId": null,
+    "kind": "COMMENT"
+  }
+]

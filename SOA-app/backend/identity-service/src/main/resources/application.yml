@@ -1,0 +1,111 @@
+server:
+  port: ${SERVER_PORT:8083}
+
+spring:
+  # Error bodies never show a stack trace, the exception or its message (devtools turns them on otherwise).
+  web:
+    error:
+      include-stacktrace: never
+      include-exception: false
+      include-message: never
+  application:
+    name: identity-service
+  config:
+    import: "optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}"
+  cloud:
+    config:
+      enabled: ${CONFIG_ENABLED:false}
+    openfeign:
+      circuitbreaker:
+        enabled: true
+        alphanumeric-ids:
+          enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/tounsiguide_identity?createDatabaseIfNotExist=true&serverTimezone=UTC}
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:}
+  flyway:
+    # A database built earlier by ddl-auto=update (tables, no flyway_schema_history) is marked as version 1
+    # without running V1__baseline.sql, so existing data is kept. An empty database is created by V1.
+    baseline-on-migrate: true
+    baseline-version: 1
+  jpa:
+    open-in-view: false
+    hibernate:
+      # S3-B09: the schema belongs to Flyway (db/migration); Hibernate only checks that the entities match it.
+      ddl-auto: validate
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/tounsiguide}
+          jwk-set-uri: ${KEYCLOAK_JWKS_URI:http://localhost:8180/realms/tounsiguide/protocol/openid-connect/certs}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,refresh,prometheus,circuitbreakers
+  endpoint:
+    health:
+      show-details: always
+  health:
+    circuitbreakers:
+      enabled: true
+  tracing:
+    enabled: ${TRACING_ENABLED:false}
+    sampling:
+      probability: ${TRACING_SAMPLING:1.0}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_URL:http://localhost:4318/v1/traces}
+
+tounsiguide:
+  security:
+    mode: ${AUTH_MODE:legacy}
+    jwt:
+      # HS256 : le secret doit faire au moins 32 caractères et être PARTAGÉ avec la Gateway (variable d'environnement).
+      secret: ${JWT_SECRET:dev-only-secret-change-me-please-32chars-min}
+      issuer: tounsiguide-identity
+      access-token-ttl: 15m
+      refresh-token-ttl: 7d
+    # Secret partagé avec la Gateway et les autres services (en-tête X-Internal-Token). Exigé sur /internal/**.
+    internal-token: ${INTERNAL_TOKEN:dev-only-internal-token-change-me}
+    bootstrap-admin:
+      # Si les deux valeurs sont renseignées, un administrateur est créé au démarrage (s'il n'existe pas).
+      email: ${ADMIN_EMAIL:}
+      password: ${ADMIN_PASSWORD:}
+  keycloak:
+    url: ${KEYCLOAK_ADMIN_URL:http://localhost:8180}
+    realm: ${KEYCLOAK_REALM:tounsiguide}
+    client-id: ${KEYCLOAK_BACKEND_CLIENT_ID:tounsiguide-backend}
+    client-secret: ${KEYCLOAK_BACKEND_SECRET:dev-only-keycloak-backend-secret}
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        failure-rate-threshold: 50
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        ignore-exceptions:
+          - feign.FeignException$BadRequest
+          - feign.FeignException$NotFound
+          - feign.FeignException$Conflict
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 3s
+
+
+eureka:
+  client:
+    enabled: ${EUREKA_ENABLED:false}
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
